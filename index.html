@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CloudSync 跨裝置快傳與即時聊天室</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
       --bg-body: #0f172a;
@@ -313,10 +314,7 @@
       transition: 0.15s;
     }
     .emoji-tab:hover { color: var(--text-main); background: rgba(255,255,255,0.05); }
-    .emoji-tab.active {
-      background: var(--primary);
-      color: #fff;
-    }
+    .emoji-tab.active { background: var(--primary); color: #fff; }
     .emoji-grid {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
@@ -337,12 +335,8 @@
       justify-content: center;
       transition: transform 0.1s, background 0.15s;
     }
-    .emoji-item:hover {
-      background: rgba(255, 255, 255, 0.12);
-      transform: scale(1.18);
-    }
+    .emoji-item:hover { background: rgba(255, 255, 255, 0.12); transform: scale(1.18); }
 
-    /* 底部輸入列 */
     .chat-footer {
       padding: 12px 16px;
       background: #162032;
@@ -370,14 +364,8 @@
       flex-shrink: 0;
     }
     .tool-btn:hover { border-color: var(--primary); background: #334155; }
-    .emoji-trigger-btn {
-      font-size: 19px;
-      padding: 0 11px;
-    }
-    .emoji-trigger-btn.active {
-      border-color: var(--primary);
-      background: rgba(59, 130, 246, 0.22);
-    }
+    .emoji-trigger-btn { font-size: 19px; padding: 0 11px; }
+    .emoji-trigger-btn.active { border-color: var(--primary); background: rgba(59, 130, 246, 0.22); }
     .chat-footer textarea {
       flex: 1;
       background: var(--bg-input);
@@ -417,7 +405,7 @@
   <div id="login-screen">
     <div class="login-box">
       <h1>⚡ CloudSync 雲端快傳聊天室</h1>
-      <p>完全免費免註冊！輸入你的專屬帳號名稱即可進入<strong>私人對話空間</strong>，隨時可一鍵切換到<strong>公共群</strong>與大家聊天。</p>
+      <p>完全免費、零速率限制！輸入你的專屬帳號名稱即可進入<strong>私人對話空間</strong>，隨時可一鍵切換到<strong>公共群</strong>與大家聊天。</p>
       <div class="form-group">
         <label>你的專屬帳號名稱</label>
         <input type="text" id="input-username" placeholder="例如：敏彰、Eric、我的工作帳號" onkeydown="if(event.key==='Enter') loginUser()" />
@@ -431,10 +419,10 @@
       <div class="top-bar">
         <div class="brand">
           <span>⚡ CloudSync</span>
-          <span class="sync-status" id="conn-indicator">● 連線中</span>
+          <span class="sync-status" id="conn-indicator">● 準備連線</span>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
-          <span style="font-size:12px; color:var(--text-muted);">單檔上限 10MB · 支援右鍵下載與 Ctrl+V 貼圖</span>
+          <span style="font-size:12px; color:var(--text-muted);">不限發送次數 · 支援右鍵下載與 Ctrl+V 貼圖</span>
           <button class="btn btn-ghost btn-sm" onclick="toggleSound()" id="btn-sound">🔔 音效：開</button>
           <button class="btn btn-ghost btn-sm" onclick="logoutUser()">切換帳號</button>
         </div>
@@ -458,10 +446,10 @@
     </header>
 
     <main class="chat-stream" id="chat-stream">
-      <div style="text-align:center; color:var(--text-muted); margin-top:40px; font-size:13px;">載入對話與檔案中...</div>
+      <div style="text-align:center; color:var(--text-muted); margin-top:40px; font-size:13px;">連線中，請稍候...</div>
     </main>
 
-    <div class="progress-banner" id="upload-progress">⏳ 正在上傳檔案...</div>
+    <div class="progress-banner" id="upload-progress">⏳ 正在傳送檔案...</div>
 
     <!-- LINE 風格小表情選擇面板 -->
     <div class="emoji-popover" id="emoji-popover" onclick="event.stopPropagation()">
@@ -475,7 +463,7 @@
 
     <footer class="chat-footer">
       <input type="file" id="file-picker" style="display:none" onchange="handleFileSelect(event)" />
-      <button class="tool-btn" onclick="document.getElementById('file-picker').click()" title="上傳圖片、PDF 或檔案（上限 10MB）">
+      <button class="tool-btn" onclick="document.getElementById('file-picker').click()" title="上傳圖片、PDF 或檔案（上限 5MB）">
         📎 傳檔
       </button>
       <button class="tool-btn emoji-trigger-btn" id="btn-emoji-toggle" onclick="toggleEmojiPicker(event)" title="插入小表情圖示">
@@ -489,11 +477,14 @@
   <div class="toast" id="toast">已複製！</div>
 
   <script>
-    const RELAY_BASE = "https://ntfy.sh";
-    const PUBLIC_TOPIC = "cloudsync_v5_public_group_tw";
-    const MAX_FILE_BYTES = 10 * 1024 * 1024;
+    // 改用 EMQX 免費即時通訊 WSS 節點，無 429 速率限制、無每日封包上限
+    const BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
+    const BASE_PREFIX = "tw_cloudsync_v6_99281";
+    const PUBLIC_TOPIC = `${BASE_PREFIX}/public`;
+    const PRESENCE_TOPIC = `${BASE_PREFIX}/presence`;
+    const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
+    const CHUNK_SIZE = 180 * 1024; // 每片 180KB
 
-    // LINE 風格常用小表情分類庫
     const EMOJI_DATA = {
       faces: [
         "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣",
@@ -529,16 +520,15 @@
     let deviceId = "";
     let deviceLabel = "";
     let currentMode = "private";
-    let activeTopic = "";
-
-    let eventSource = null;
-    let publicWatcherSource = null;
-    let globalPresenceSource = null;
+    let mqttClient = null;
     let heartbeatTimer = null;
     let presenceCheckTimer = null;
     let soundEnabled = true;
 
-    const messagesList = [];
+    // 各自獨立儲存私人與公共頻道的對話紀錄（存在本機 + 雲端即時同步）
+    const privateMessages = [];
+    const publicMessages = [];
+    const chunkBuffer = new Map();
     const membersMap = new Map();
 
     const ORIGINAL_TITLE = "CloudSync 跨裝置快傳與即時聊天室";
@@ -546,7 +536,6 @@
     let hasTabUnread = false;
 
     window.addEventListener("DOMContentLoaded", () => {
-      // 初始化表情面板預設分類
       renderEmojiCategory("faces");
 
       const savedAccount = localStorage.getItem("cs_account_name") || "";
@@ -563,7 +552,6 @@
       }
     });
 
-    // 表情面板開關與點擊插入游標位置
     function toggleEmojiPicker(e) {
       e.stopPropagation();
       const pop = document.getElementById("emoji-popover");
@@ -613,6 +601,11 @@
       setTimeout(() => { t.style.display = "none"; }, 2200);
     }
 
+    function getPrivateTopic(acc) {
+      const safeHash = btoa(encodeURIComponent(acc.toLowerCase())).replace(/[^a-zA-Z0-9]/g, "").slice(0, 32);
+      return `${BASE_PREFIX}/priv_${safeHash}`;
+    }
+
     function loginUser() {
       const name = document.getElementById("input-username").value.trim();
       if (!name) {
@@ -625,15 +618,13 @@
       document.getElementById("tab-my-name").textContent = accountName;
       document.getElementById("login-screen").style.display = "none";
 
-      startGlobalPresence();
-      startPublicGroupWatcher();
+      loadCachedHistory();
+      connectMqttBroker();
       switchChannel("private");
     }
 
     function logoutUser() {
-      if (eventSource) eventSource.close();
-      if (publicWatcherSource) publicWatcherSource.close();
-      if (globalPresenceSource) globalPresenceSource.close();
+      if (mqttClient) mqttClient.end(true);
       clearInterval(heartbeatTimer);
       clearInterval(presenceCheckTimer);
       clearTabFlash();
@@ -641,9 +632,209 @@
       document.getElementById("login-screen").style.display = "flex";
     }
 
-    function getPrivateTopic(acc) {
-      const safeHash = btoa(encodeURIComponent(acc.toLowerCase())).replace(/[^a-zA-Z0-9]/g, "").slice(0, 32);
-      return "cloudsync_v5_priv_" + safeHash;
+    // 載入本機近期文字對話紀錄（避免重整頁面空白）
+    function loadCachedHistory() {
+      privateMessages.length = 0;
+      publicMessages.length = 0;
+      try {
+        const privSaved = JSON.parse(localStorage.getItem("cs_hist_priv_" + accountName) || "[]");
+        const pubSaved = JSON.parse(localStorage.getItem("cs_hist_pub") || "[]");
+        privateMessages.push(...privSaved);
+        publicMessages.push(...pubSaved);
+      } catch (e) {}
+    }
+
+    function saveTextHistory(targetMode, msgObj) {
+      if (msgObj.kind !== "text") return; // 檔案不佔用 localStorage
+      try {
+        const key = targetMode === "private" ? ("cs_hist_priv_" + accountName) : "cs_hist_pub";
+        const arr = JSON.parse(localStorage.getItem(key) || "[]");
+        if (!arr.some(x => x.id === msgObj.id)) {
+          arr.push(msgObj);
+          if (arr.length > 80) arr.shift();
+          localStorage.setItem(key, JSON.stringify(arr));
+        }
+      } catch (e) {}
+    }
+
+    function connectMqttBroker() {
+      if (mqttClient) mqttClient.end(true);
+
+      const ind = document.getElementById("conn-indicator");
+      ind.textContent = "● 連線中...";
+      ind.style.color = "#f59e0b";
+
+      const privTopic = getPrivateTopic(accountName);
+
+      mqttClient = mqtt.connect(BROKER_URL, {
+        clientId: "cs_" + deviceId + "_" + Math.random().toString(36).slice(2, 5),
+        clean: true,
+        reconnectPeriod: 3000,
+        will: {
+          topic: PRESENCE_TOPIC,
+          payload: JSON.stringify({ type: "leave", uid: deviceId }),
+          qos: 0,
+          retain: false
+        }
+      });
+
+      mqttClient.on("connect", () => {
+        ind.textContent = "● 即時連線中（無限制）";
+        ind.style.color = "#10b981";
+
+        mqttClient.subscribe([privTopic, PUBLIC_TOPIC, PRESENCE_TOPIC], (err) => {
+          if (!err) sendHeartbeat();
+        });
+      });
+
+      mqttClient.on("reconnect", () => {
+        ind.textContent = "● 重新連線中...";
+        ind.style.color = "#f59e0b";
+      });
+
+      mqttClient.on("message", (topic, messageBuffer) => {
+        try {
+          const data = JSON.parse(messageBuffer.toString());
+          if (topic === PRESENCE_TOPIC) {
+            handlePresencePacket(data);
+          } else if (topic === privTopic) {
+            handleChatPacket("private", data);
+          } else if (topic === PUBLIC_TOPIC) {
+            handleChatPacket("public", data);
+          }
+        } catch (e) {}
+      });
+
+      clearInterval(heartbeatTimer);
+      clearInterval(presenceCheckTimer);
+      heartbeatTimer = setInterval(sendHeartbeat, 12000);
+      presenceCheckTimer = setInterval(renderPresenceBar, 4000);
+    }
+
+    function sendHeartbeat() {
+      if (!mqttClient || !mqttClient.connected) return;
+      const now = Date.now();
+      membersMap.set(deviceId, {
+        account: accountName,
+        device: deviceLabel,
+        mode: currentMode,
+        lastSeen: now,
+        forceOffline: false
+      });
+      renderPresenceBar();
+      mqttClient.publish(PRESENCE_TOPIC, JSON.stringify({
+        type: "heartbeat",
+        uid: deviceId,
+        account: accountName,
+        device: deviceLabel,
+        mode: currentMode
+      }));
+    }
+
+    function handlePresencePacket(p) {
+      const now = Date.now();
+      if (p.type === "heartbeat") {
+        membersMap.set(p.uid, {
+          account: p.account,
+          device: p.device,
+          mode: p.mode,
+          lastSeen: now,
+          forceOffline: false
+        });
+        renderPresenceBar();
+      } else if (p.type === "leave") {
+        const prev = membersMap.get(p.uid);
+        if (prev) {
+          prev.forceOffline = true;
+          renderPresenceBar();
+        }
+      }
+    }
+
+    function renderPresenceBar() {
+      const bar = document.getElementById("presence-bar");
+      const now = Date.now();
+      if (membersMap.size === 0) {
+        bar.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">目前無其他成員</span>`;
+        return;
+      }
+
+      let html = "";
+      membersMap.forEach((info, uid) => {
+        const isOnline = !info.forceOffline && (now - info.lastSeen < 30000);
+        const dotClass = isOnline ? "status-online" : "status-offline";
+        const isMe = uid === deviceId;
+        const roomTag = info.mode === "public" ? " [公共群]" : "";
+        html += `
+          <div class="member-pill" title="${escapeHtml(info.account)} (${escapeHtml(info.device)}) - ${isOnline ? '在線' : '離線'}">
+            <span class="status-dot ${dotClass}"></span>
+            <span>${escapeHtml(info.account)}${isMe ? " (我)" : ""}${roomTag}</span>
+          </div>
+        `;
+      });
+      bar.innerHTML = html;
+    }
+
+    function handleChatPacket(targetMode, data) {
+      const targetList = targetMode === "private" ? privateMessages : publicMessages;
+
+      if (data.type === "msg") {
+        if (targetList.some(m => m.id === data.id)) return;
+        targetList.push(data);
+        saveTextHistory(targetMode, data);
+
+        if (currentMode === targetMode) {
+          renderChatStream();
+        }
+        notifyIfIncoming(targetMode, data.uid);
+      } else if (data.type === "file_chunk") {
+        if (targetList.some(m => m.id === data.fileId)) return;
+        if (!chunkBuffer.has(data.fileId)) {
+          chunkBuffer.set(data.fileId, {
+            meta: data,
+            chunks: new Array(data.totalChunks),
+            receivedCount: 0
+          });
+        }
+        const entry = chunkBuffer.get(data.fileId);
+        if (!entry.chunks[data.chunkIndex]) {
+          entry.chunks[data.chunkIndex] = data.chunkData;
+          entry.receivedCount++;
+        }
+        if (entry.receivedCount === data.totalChunks) {
+          const fullDataUrl = entry.chunks.join("");
+          const completedMsg = {
+            type: "msg",
+            id: data.fileId,
+            uid: data.uid,
+            author: data.author,
+            kind: data.kind,
+            fileName: data.fileName,
+            fileSize: data.fileSize,
+            content: fullDataUrl,
+            time: data.time || Date.now()
+          };
+          targetList.push(completedMsg);
+          chunkBuffer.delete(data.fileId);
+
+          if (currentMode === targetMode) {
+            renderChatStream();
+          }
+          notifyIfIncoming(targetMode, data.uid);
+        }
+      }
+    }
+
+    function notifyIfIncoming(targetMode, senderUid) {
+      if (senderUid === deviceId) return;
+      if (targetMode === "public" && currentMode !== "public") {
+        document.getElementById("tab-public").classList.add("public-unread-flash");
+        triggerTabTitleFlash("【🌐 公共群新訊息！】");
+        playBeep();
+      } else if (document.hidden) {
+        triggerTabTitleFlash("【💬 收到新訊息！】");
+        playBeep();
+      }
     }
 
     function switchChannel(mode) {
@@ -658,197 +849,19 @@
       if (mode === "private") {
         btnPriv.className = "channel-btn active-private";
         btnPub.classList.remove("active-public");
-        chatInput.placeholder = `傳送文字、照片或 PDF 給「${accountName}」的其他裝置...`;
-        activeTopic = getPrivateTopic(accountName);
+        chatInput.placeholder = `傳送文字、表情、照片或 PDF 給「${accountName}」的其他裝置...`;
       } else {
         btnPriv.className = "channel-btn";
         btnPub.className = "channel-btn active-public";
         chatInput.placeholder = "在公共群發送訊息、表情、圖片或檔案給大家...";
-        activeTopic = PUBLIC_TOPIC;
       }
 
-      connectActiveStream();
-    }
-
-    function startPublicGroupWatcher() {
-      if (publicWatcherSource) publicWatcherSource.close();
-      publicWatcherSource = new EventSource(`${RELAY_BASE}/${PUBLIC_TOPIC}/sse`);
-      publicWatcherSource.onmessage = (event) => {
-        try {
-          const env = JSON.parse(event.data);
-          if (!env.message && !env.attachment) return;
-          const meta = parseEnvelopeMeta(env);
-          if (meta.uid === deviceId) return;
-
-          if (currentMode !== "public") {
-            document.getElementById("tab-public").classList.add("public-unread-flash");
-            triggerTabTitleFlash("【🌐 公共群新訊息！】");
-            playBeep();
-          } else if (document.hidden) {
-            triggerTabTitleFlash("【🌐 公共群新訊息！】");
-            playBeep();
-          }
-        } catch (e) {}
-      };
-    }
-
-    function startGlobalPresence() {
-      if (globalPresenceSource) globalPresenceSource.close();
-      membersMap.clear();
-
-      globalPresenceSource = new EventSource(`${RELAY_BASE}/${PUBLIC_TOPIC}_presence/sse?since=2m`);
-      globalPresenceSource.onmessage = (event) => {
-        try {
-          const env = JSON.parse(event.data);
-          if (!env.message) return;
-          const p = JSON.parse(env.message);
-          const ts = (env.time * 1000) || Date.now();
-          if (p.type === "heartbeat") {
-            const prev = membersMap.get(p.uid);
-            if (!prev || ts >= prev.lastSeen) {
-              membersMap.set(p.uid, {
-                account: p.account,
-                device: p.device,
-                mode: p.mode,
-                lastSeen: ts,
-                forceOffline: false
-              });
-              renderPresenceBar();
-            }
-          } else if (p.type === "leave") {
-            const prev = membersMap.get(p.uid);
-            if (prev && ts >= prev.lastSeen) {
-              prev.forceOffline = true;
-              renderPresenceBar();
-            }
-          }
-        } catch (e) {}
-      };
-
-      const sendBeat = () => {
-        membersMap.set(deviceId, {
-          account: accountName,
-          device: deviceLabel,
-          mode: currentMode,
-          lastSeen: Date.now(),
-          forceOffline: false
-        });
-        renderPresenceBar();
-        fetch(`${RELAY_BASE}/${PUBLIC_TOPIC}_presence`, {
-          method: "POST",
-          body: JSON.stringify({
-            type: "heartbeat",
-            uid: deviceId,
-            account: accountName,
-            device: deviceLabel,
-            mode: currentMode
-          })
-        }).catch(() => {});
-      };
-
-      sendBeat();
-      heartbeatTimer = setInterval(sendBeat, 25000);
-      presenceCheckTimer = setInterval(renderPresenceBar, 5000);
-
-      window.addEventListener("beforeunload", () => {
-        navigator.sendBeacon(`${RELAY_BASE}/${PUBLIC_TOPIC}_presence`, JSON.stringify({
-          type: "leave",
-          uid: deviceId
-        }));
-      });
-    }
-
-    function renderPresenceBar() {
-      const bar = document.getElementById("presence-bar");
-      const now = Date.now();
-      if (membersMap.size === 0) {
-        bar.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">目前無其他成員</span>`;
-        return;
-      }
-
-      let html = "";
-      membersMap.forEach((info, uid) => {
-        const isOnline = !info.forceOffline && (now - info.lastSeen < 60000);
-        const dotClass = isOnline ? "status-online" : "status-offline";
-        const isMe = uid === deviceId;
-        const roomTag = info.mode === "public" ? " [公共群]" : "";
-        html += `
-          <div class="member-pill" title="${escapeHtml(info.account)} (${escapeHtml(info.device)}) - ${isOnline ? '在線' : '離線'}">
-            <span class="status-dot ${dotClass}"></span>
-            <span>${escapeHtml(info.account)}${isMe ? " (我)" : ""}${roomTag}</span>
-          </div>
-        `;
-      });
-      bar.innerHTML = html;
-    }
-
-    function parseEnvelopeMeta(env) {
-      if (env.attachment && env.attachment.url) {
-        let meta = { uid: "", author: "成員" };
-        try {
-          if (env.message) meta = JSON.parse(env.message);
-        } catch (e) {}
-        return {
-          id: env.id,
-          uid: meta.uid || "",
-          author: meta.author || "成員",
-          kind: meta.kind || "file",
-          fileName: env.attachment.name || meta.fileName || "檔案",
-          fileSize: env.attachment.size ? formatBytes(env.attachment.size) : "",
-          url: env.attachment.url,
-          content: "",
-          time: (env.time * 1000) || Date.now()
-        };
-      }
-
-      const parsed = JSON.parse(env.message);
-      return {
-        id: parsed.id || env.id,
-        uid: parsed.uid || "",
-        author: parsed.author || "成員",
-        kind: parsed.kind || "text",
-        content: parsed.content || "",
-        time: (env.time * 1000) || Date.now()
-      };
-    }
-
-    function connectActiveStream() {
-      if (eventSource) eventSource.close();
-      messagesList.length = 0;
+      sendHeartbeat();
       renderChatStream();
+    }
 
-      const ind = document.getElementById("conn-indicator");
-      ind.textContent = "● 載入中...";
-      ind.style.color = "#f59e0b";
-
-      eventSource = new EventSource(`${RELAY_BASE}/${activeTopic}/sse?since=12h`);
-
-      eventSource.onopen = () => {
-        ind.textContent = "● 即時連線中";
-        ind.style.color = "#10b981";
-      };
-
-      eventSource.onerror = () => {
-        ind.textContent = "● 重新連線中...";
-        ind.style.color = "#f59e0b";
-      };
-
-      eventSource.onmessage = (event) => {
-        try {
-          const env = JSON.parse(event.data);
-          if (!env.message && !env.attachment) return;
-          const msgObj = parseEnvelopeMeta(env);
-          if (!messagesList.some(m => m.id === msgObj.id)) {
-            messagesList.push(msgObj);
-            renderChatStream();
-            const isRecent = (Date.now() - msgObj.time) < 15000;
-            if (isRecent && msgObj.uid !== deviceId && document.hidden) {
-              triggerTabTitleFlash("【💬 新訊息！】");
-              playBeep();
-            }
-          }
-        } catch (e) {}
-      };
+    function getActiveTopic() {
+      return currentMode === "private" ? getPrivateTopic(accountName) : PUBLIC_TOPIC;
     }
 
     function handleInputKey(e) {
@@ -858,45 +871,29 @@
       }
     }
 
-    async function sendTextMessage() {
+    function sendTextMessage() {
       closeEmojiPicker();
       const input = document.getElementById("chat-input");
       const text = input.value.trim();
       if (!text) return;
 
-      const byteLen = new Blob([text]).size;
-      if (byteLen > 3200) {
-        const txtBlob = new Blob([text], { type: "text/plain;charset=utf-8" });
-        const txtFile = new File([txtBlob], `長文字筆記_${new Date().toTimeString().slice(0,5).replace(":","")}.txt`, { type: "text/plain" });
-        input.value = "";
-        await uploadBinaryAttachment(txtFile, "file");
+      if (!mqttClient || !mqttClient.connected) {
+        alert("目前尚未連上伺服器，請稍候 2 秒再試。");
         return;
       }
 
       input.value = "";
-      try {
-        const res = await fetch(`${RELAY_BASE}/${activeTopic}`, {
-          method: "POST",
-          body: JSON.stringify({
-            id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-            uid: deviceId,
-            author: `${accountName} (${deviceLabel})`,
-            kind: "text",
-            content: text
-          })
-        });
-        if (!res.ok) {
-          input.value = text;
-          if (res.status === 429) {
-            alert("發送太頻繁被暫時限制（HTTP 429），請等待 10 秒後再試。");
-          } else {
-            alert(`發送失敗（錯誤代碼：${res.status}），請稍後再試。`);
-          }
-        }
-      } catch (e) {
-        input.value = text;
-        alert("無法連線至伺服器，請確認目前網路是否放行 ntfy.sh。");
-      }
+      const payload = {
+        type: "msg",
+        id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        uid: deviceId,
+        author: `${accountName} (${deviceLabel})`,
+        kind: "text",
+        content: text,
+        time: Date.now()
+      };
+
+      mqttClient.publish(getActiveTopic(), JSON.stringify(payload));
     }
 
     function handleFileSelect(e) {
@@ -906,52 +903,91 @@
     }
 
     function processAndSendFile(file) {
-      if (file.size > MAX_FILE_BYTES) {
-        alert(`檔案大小為 ${formatBytes(file.size)}，超過 10MB 上限！`);
+      if (!mqttClient || !mqttClient.connected) {
+        alert("目前尚未連上伺服器，請稍候再傳。");
         return;
       }
-      const isImage = file.type.startsWith("image/");
-      uploadBinaryAttachment(file, isImage ? "image" : "file");
+      if (file.size > MAX_FILE_BYTES) {
+        alert(`檔案大小為 ${formatBytes(file.size)}，超過 5MB 上限！`);
+        return;
+      }
+
+      if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxDim = 1600;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+            sendDataUrlInChunks(dataUrl, "image", file.name || "照片.jpg", formatBytes(file.size));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          sendDataUrlInChunks(ev.target.result, "file", file.name, formatBytes(file.size));
+        };
+        reader.readAsDataURL(file);
+      }
     }
 
-    async function uploadBinaryAttachment(file, kind) {
+    async function sendDataUrlInChunks(dataUrl, kind, fileName, fileSizeStr) {
+      const topic = getActiveTopic();
+      const fileId = "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const authorLabel = `${accountName} (${deviceLabel})`;
       const progEl = document.getElementById("upload-progress");
-      progEl.style.display = "block";
-      progEl.textContent = `⏳ 正在上傳「${file.name}」(${formatBytes(file.size)})...`;
 
-      try {
-        const metaHeader = JSON.stringify({
+      if (dataUrl.length <= CHUNK_SIZE) {
+        mqttClient.publish(topic, JSON.stringify({
+          type: "msg",
+          id: fileId,
           uid: deviceId,
-          author: `${accountName} (${deviceLabel})`,
+          author: authorLabel,
           kind,
-          fileName: file.name
-        });
-
-        const res = await fetch(`${RELAY_BASE}/${activeTopic}`, {
-          method: "PUT",
-          headers: {
-            "Filename": encodeURIComponent(file.name),
-            "Message": metaHeader
-          },
-          body: file
-        });
-
-        if (!res.ok) {
-          if (res.status === 413) {
-            alert("檔案超過伺服器單檔限制！");
-          } else if (res.status === 429) {
-            alert("上傳太頻繁被暫時限制，請等 10 秒後再傳。");
-          } else {
-            alert(`上傳失敗（錯誤代碼：${res.status}）`);
-          }
-          return;
-        }
-        showToast(`✅「${file.name}」上傳成功！`);
-      } catch (e) {
-        alert("檔案上傳失敗，請確認網路連線是否被阻擋。");
-      } finally {
-        progEl.style.display = "none";
+          fileName,
+          fileSize: fileSizeStr,
+          content: dataUrl,
+          time: Date.now()
+        }));
+        showToast(`✅「${fileName}」已傳送！`);
+        return;
       }
+
+      const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
+      progEl.style.display = "block";
+
+      for (let i = 0; i < totalChunks; i++) {
+        progEl.textContent = `⏳ 正在傳送「${fileName}」(${i + 1} / ${totalChunks} 分片)...`;
+        const chunkData = dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        mqttClient.publish(topic, JSON.stringify({
+          type: "file_chunk",
+          fileId,
+          uid: deviceId,
+          author: authorLabel,
+          kind,
+          fileName,
+          fileSize: fileSizeStr,
+          chunkIndex: i,
+          totalChunks,
+          chunkData,
+          time: Date.now()
+        }));
+        await new Promise(r => setTimeout(r, 40));
+      }
+
+      progEl.style.display = "none";
+      showToast(`✅「${fileName}」上傳完成！`);
     }
 
     window.addEventListener("paste", (e) => {
@@ -962,8 +998,8 @@
         if (item.type.startsWith("image/")) {
           const blob = item.getAsFile();
           if (blob) {
-            const namedFile = new File([blob], `截圖_${Date.now()}.png`, { type: blob.type || "image/png" });
-            processAndSendFile(namedFile);
+            processAndSendFile(blob);
+            showToast("📸 正在上傳貼上的截圖...");
           }
         }
       }
@@ -988,7 +1024,7 @@
     }
 
     function getFileEmoji(name) {
-      const lower = decodeURIComponent(name || "").toLowerCase();
+      const lower = (name || "").toLowerCase();
       if (lower.endsWith(".pdf")) return "📕";
       if (lower.endsWith(".zip") || lower.endsWith(".rar") || lower.endsWith(".7z")) return "📦";
       if (lower.endsWith(".xls") || lower.endsWith(".xlsx") || lower.endsWith(".csv")) return "📊";
@@ -998,12 +1034,13 @@
 
     function renderChatStream() {
       const box = document.getElementById("chat-stream");
-      const sorted = [...messagesList].sort((a, b) => a.time - b.time);
+      const activeList = currentMode === "private" ? privateMessages : publicMessages;
+      const sorted = [...activeList].sort((a, b) => a.time - b.time);
 
       if (sorted.length === 0) {
         const hint = currentMode === "private"
-          ? `這裡是「${escapeHtml(accountName)}」的私人對話空間，可直接傳送文字、拖曳 PDF/檔案（上限 10MB）或按 Ctrl+V 貼上照片！`
-          : "目前公共群尚無對話紀錄，歡迎發送訊息、表情或分享圖片檔案與大家交流！";
+          ? `這裡是「${escapeHtml(accountName)}」的私人對話空間，可直接傳送文字、小表情、拖曳 PDF/檔案（上限 5MB）或按 Ctrl+V 貼上照片！`
+          : "目前公共群尚無對話，歡迎發送訊息、小表情或分享圖片檔案與大家交流！";
         box.innerHTML = `<div style="text-align:center; color:var(--text-muted); margin-top:40px; font-size:13px; padding:0 24px;">${hint}</div>`;
         return;
       }
@@ -1011,7 +1048,6 @@
       box.innerHTML = sorted.map(m => {
         const isMine = m.uid === deviceId;
         const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const cleanName = decodeURIComponent(m.fileName || "檔案");
         let bubbleContent = "";
 
         if (m.kind === "text") {
@@ -1024,23 +1060,23 @@
         } else if (m.kind === "image") {
           bubbleContent = `
             <div class="chat-image-wrap">
-              <img class="chat-image" src="${m.url}" alt="${escapeHtml(cleanName)}" onclick="window.open(this.src)" title="按右鍵可另存圖片，點擊開啟大圖" />
+              <img class="chat-image" src="${m.content}" alt="${escapeHtml(m.fileName)}" onclick="window.open(this.src)" title="按右鍵可另存圖片，點擊開啟大圖" />
               <div class="media-actions">
-                <span style="color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px;">${escapeHtml(cleanName)}</span>
-                <a class="dl-link" href="${m.url}" target="_blank" download="${escapeHtml(cleanName)}">⬇ 開啟 / 下載原圖</a>
+                <span style="color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px;">${escapeHtml(m.fileName)}</span>
+                <a class="dl-link" href="${m.content}" download="${escapeHtml(m.fileName)}">⬇ 下載原圖</a>
               </div>
             </div>
           `;
         } else {
-          const icon = getFileEmoji(cleanName);
+          const icon = getFileEmoji(m.fileName);
           bubbleContent = `
             <div class="chat-file-card">
               <div class="file-icon">${icon}</div>
               <div class="file-details">
-                <div class="file-title" title="${escapeHtml(cleanName)}">${escapeHtml(cleanName)}</div>
+                <div class="file-title" title="${escapeHtml(m.fileName)}">${escapeHtml(m.fileName)}</div>
                 <div class="file-sub">${m.fileSize || "檔案"} · 可右鍵另存</div>
               </div>
-              <a class="file-dl-btn" href="${m.url}" target="_blank" download="${escapeHtml(cleanName)}">下載</a>
+              <a class="file-dl-btn" href="${m.content}" download="${escapeHtml(m.fileName)}">下載</a>
             </div>
           `;
         }
