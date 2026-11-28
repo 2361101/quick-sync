@@ -29,8 +29,6 @@
       flex-direction: column;
       overflow: hidden;
     }
-
-    /* 登入畫面 */
     #login-screen {
       position: fixed;
       inset: 0;
@@ -105,8 +103,6 @@
     .btn-sm { padding: 6px 10px; font-size: 12px; }
     .btn-accent { background: var(--accent); color: #064e3b; }
     .btn-accent:hover { filter: brightness(1.1); }
-
-    /* 頂部導覽列 */
     header {
       height: 58px;
       background: var(--bg-panel);
@@ -142,8 +138,6 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-
-    /* 主工作區 */
     .workspace {
       display: grid;
       grid-template-columns: 1fr 360px;
@@ -156,8 +150,6 @@
         grid-template-rows: 1fr 1fr;
       }
     }
-
-    /* 左側檔案與文字同步區 */
     .sync-pane {
       display: flex;
       flex-direction: column;
@@ -207,7 +199,6 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-
     .feed-list {
       flex: 1;
       overflow-y: auto;
@@ -269,8 +260,6 @@
       text-overflow: ellipsis;
     }
     .file-size { font-size: 11px; color: var(--text-muted); }
-
-    /* 右側聊天室與在線成員區 */
     .chat-pane {
       display: flex;
       flex-direction: column;
@@ -279,8 +268,6 @@
       border: 2px solid transparent;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-
-    /* 新訊息視窗閃爍動畫 */
     @keyframes flashAlert {
       0%, 100% {
         border-color: var(--warn);
@@ -288,4 +275,677 @@
       }
       50% {
         border-color: var(--primary);
-        box-shadow: inset 0 0 24px rgba
+        box-shadow: inset 0 0 24px rgba(59, 130, 246, 0.35);
+      }
+    }
+    .chat-pane.unread-flash {
+      animation: flashAlert 0.9s infinite;
+    }
+    .chat-pane.unread-flash .chat-header {
+      background: rgba(245, 158, 11, 0.22);
+    }
+    .chat-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+    .chat-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .presence-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 68px;
+      overflow-y: auto;
+    }
+    .member-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .status-online {
+      background-color: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+    }
+    .status-offline {
+      background-color: #ef4444;
+      opacity: 0.85;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-item {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+    }
+    .msg-item.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-item.other { align-self: flex-start; align-items: flex-start; }
+    .msg-sender {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .msg-bubble {
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .msg-item.mine .msg-bubble {
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+    .msg-item.other .msg-bubble {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+    }
+    .chat-input-area {
+      padding: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      background: #162032;
+    }
+    .chat-input-area input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+    }
+    .chat-input-area input:focus { border-color: var(--primary); }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #064e3b;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      z-index: 200;
+      display: none;
+    }
+    .sync-status {
+      font-size: 11px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="login-screen">
+    <div class="login-box">
+      <h1>⚡ CloudSync 跨裝置快傳</h1>
+      <p>輸入相同的「房間密鑰」，即可在 A 電腦、B 電腦與朋友之間即時同步圖片、檔案、文字並進行聊天。</p>
+      <div class="form-group">
+        <label>你的顯示暱稱（會顯示在在線燈號與聊天室）</label>
+        <input type="text" id="input-nickname" placeholder="例如：A電腦、公司筆電、小明" />
+      </div>
+      <div class="form-group">
+        <label>同步房間密鑰（兩台電腦或朋友需輸入相同代碼）</label>
+        <input type="text" id="input-room" placeholder="例如：8888" />
+      </div>
+      <button class="btn btn-primary" onclick="enterRoom()">進入同步空間</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <span>⚡ CloudSync</span>
+      <div class="room-badge">
+        <span>房號：</span>
+        <strong id="display-room">-</strong>
+      </div>
+      <span class="sync-status" id="conn-indicator">● 雲端連線中</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-accent btn-sm" onclick="copyInviteLink()">🔗 複製邀請連結</button>
+      <button class="btn btn-ghost btn-sm" onclick="toggleSound()" id="btn-sound">🔔 音效：開</button>
+      <button class="btn btn-ghost btn-sm" onclick="switchRoom()">切換房號 / 登出</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <section class="sync-pane" id="drop-zone">
+      <div class="upload-zone" id="upload-box">
+        <div class="text-post-bar">
+          <textarea id="quick-text" placeholder="輸入要跨電腦同步的文字、網址或程式碼...（可直接按 Ctrl+V 貼上螢幕截圖）"></textarea>
+          <button class="btn btn-primary" style="width: auto;" onclick="sendTextItem()">傳送文字</button>
+        </div>
+        <div class="upload-controls">
+          <span>💡 支援拖曳檔案至此、或全畫面直接按 <strong>Ctrl + V</strong> 貼上截圖（單檔上限 700KB）</span>
+          <div>
+            <input type="file" id="file-picker" style="display:none" onchange="handleFileSelect(event)" />
+            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('file-picker').click()">📁 選擇圖片或檔案上傳</button>
+          </div>
+        </div>
+      </div>
+      <div class="feed-list" id="feed-list">
+        <div style="text-align:center; color:var(--text-muted); margin-top:40px; font-size:13px;">載入同步資料中...</div>
+      </div>
+    </section>
+
+    <aside class="chat-pane" id="chat-pane" onclick="clearUnreadAlert()">
+      <div class="chat-header">
+        <div class="chat-title-row">
+          <span>💬 即時聊天室</span>
+          <span style="font-size:11px; color:var(--text-muted); font-weight:normal;">🟢在線 🔴離線</span>
+        </div>
+        <div class="presence-bar" id="presence-bar">
+          <span style="font-size:12px; color:var(--text-muted);">偵測成員中...</span>
+        </div>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-area">
+        <input type="text" id="chat-input" placeholder="輸入聊天訊息，按 Enter 發送..." onfocus="clearUnreadAlert()" onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="btn btn-primary" style="width:auto;" onclick="sendChat()">發送</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast">已複製！</div>
+
+  <script>
+    const RELAY_BASE = "https://ntfy.sh";
+    let currentUser = "";
+    let userId = "";
+    let roomCode = "";
+    let topicName = "";
+    let eventSource = null;
+    let heartbeatTimer = null;
+    let presenceCheckTimer = null;
+    let soundEnabled = true;
+
+    const itemsMap = new Map();
+    const chatList = [];
+    const membersMap = new Map();
+
+    const ORIGINAL_TITLE = "CloudSync 跨裝置快傳與即時聊天室";
+    let titleFlashInterval = null;
+    let hasUnread = false;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = params.get("room");
+      const savedName = localStorage.getItem("cs_nickname") || ("裝置-" + Math.floor(100 + Math.random() * 900));
+      const savedRoom = urlRoom || localStorage.getItem("cs_room") || "";
+      userId = localStorage.getItem("cs_uid") || ("u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7));
+      localStorage.setItem("cs_uid", userId);
+
+      document.getElementById("input-nickname").value = savedName;
+      document.getElementById("input-room").value = savedRoom;
+
+      if (urlRoom && localStorage.getItem("cs_nickname")) {
+        enterRoom();
+      }
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    function enterRoom() {
+      const nick = document.getElementById("input-nickname").value.trim();
+      const room = document.getElementById("input-room").value.trim();
+      if (!nick || !room) {
+        alert("請輸入暱稱與房間密鑰！");
+        return;
+      }
+      currentUser = nick;
+      roomCode = room;
+      localStorage.setItem("cs_nickname", nick);
+      localStorage.setItem("cs_room", room);
+
+      topicName = "cloudsync_v2_" + btoa(encodeURIComponent(room)).replace(/[^a-zA-Z0-9]/g, "").slice(0, 32);
+
+      document.getElementById("display-room").textContent = room;
+      document.getElementById("login-screen").style.display = "none";
+
+      startSyncEngine();
+    }
+
+    function switchRoom() {
+      if (eventSource) eventSource.close();
+      clearInterval(heartbeatTimer);
+      clearInterval(presenceCheckTimer);
+      clearUnreadAlert();
+      document.getElementById("login-screen").style.display = "flex";
+    }
+
+    function copyInviteLink() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", roomCode);
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        showToast("✅ 邀請連結已複製！傳給朋友點開即進房");
+      });
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("btn-sound").textContent = soundEnabled ? "🔔 音效：開" : "🔕 音效：關";
+    }
+
+    function playBeep() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(587.33, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.16);
+      } catch (e) {}
+    }
+
+    function triggerUnreadAlert() {
+      hasUnread = true;
+      document.getElementById("chat-pane").classList.add("unread-flash");
+      playBeep();
+
+      if (!titleFlashInterval) {
+        let toggle = false;
+        titleFlashInterval = setInterval(() => {
+          document.title = toggle ? "【💬 新訊息！】" + ORIGINAL_TITLE : ORIGINAL_TITLE;
+          toggle = !toggle;
+        }, 800);
+      }
+    }
+
+    function clearUnreadAlert() {
+      if (!hasUnread) return;
+      hasUnread = false;
+      document.getElementById("chat-pane").classList.remove("unread-flash");
+      if (titleFlashInterval) {
+        clearInterval(titleFlashInterval);
+        titleFlashInterval = null;
+      }
+      document.title = ORIGINAL_TITLE;
+    }
+
+    window.addEventListener("focus", clearUnreadAlert);
+
+    function startSyncEngine() {
+      itemsMap.clear();
+      chatList.length = 0;
+      membersMap.clear();
+      renderFeed();
+      renderChat();
+
+      const streamUrl = `${RELAY_BASE}/${topicName}/sse?since=12h`;
+      eventSource = new EventSource(streamUrl);
+
+      eventSource.onopen = () => {
+        const ind = document.getElementById("conn-indicator");
+        ind.textContent = "● 即時同步中";
+        ind.style.color = "#10b981";
+        sendHeartbeat();
+      };
+
+      eventSource.onerror = () => {
+        const ind = document.getElementById("conn-indicator");
+        ind.textContent = "● 重新連線中...";
+        ind.style.color = "#f59e0b";
+      };
+
+      eventSource.onmessage = (event) => {
+        try {
+          const envelope = JSON.parse(event.data);
+          if (!envelope.message) return;
+          const payload = JSON.parse(envelope.message);
+          handleIncomingPayload(payload, envelope.time * 1000);
+        } catch (e) {}
+      };
+
+      heartbeatTimer = setInterval(sendHeartbeat, 8000);
+      presenceCheckTimer = setInterval(renderPresenceBar, 3000);
+
+      window.addEventListener("beforeunload", () => {
+        navigator.sendBeacon(`${RELAY_BASE}/${topicName}`, JSON.stringify({
+          type: "leave",
+          uid: userId,
+          name: currentUser
+        }));
+      });
+    }
+
+    async function publishPacket(dataObj) {
+      try {
+        await fetch(`${RELAY_BASE}/${topicName}`, {
+          method: "POST",
+          body: JSON.stringify(dataObj)
+        });
+      } catch (err) {
+        alert("傳送失敗，請檢查網路連線是否被阻擋。");
+      }
+    }
+
+    function sendHeartbeat() {
+      membersMap.set(userId, { name: currentUser, lastSeen: Date.now(), forceOffline: false });
+      renderPresenceBar();
+      publishPacket({
+        type: "heartbeat",
+        uid: userId,
+        name: currentUser
+      });
+    }
+
+    function handleIncomingPayload(data, serverTimestamp) {
+      const msgTime = serverTimestamp || Date.now();
+      const isRecent = (Date.now() - msgTime) < 15000;
+
+      if (data.type === "heartbeat") {
+        const existing = membersMap.get(data.uid);
+        if (!existing || msgTime >= existing.lastSeen) {
+          membersMap.set(data.uid, {
+            name: data.name,
+            lastSeen: msgTime,
+            forceOffline: false
+          });
+          renderPresenceBar();
+        }
+      } else if (data.type === "leave") {
+        const existing = membersMap.get(data.uid);
+        if (existing && msgTime >= existing.lastSeen) {
+          existing.forceOffline = true;
+          renderPresenceBar();
+        }
+      } else if (data.type === "item") {
+        if (!itemsMap.has(data.id)) {
+          itemsMap.set(data.id, { ...data, time: msgTime });
+          renderFeed();
+          if (isRecent && data.uid !== userId) playBeep();
+        }
+      } else if (data.type === "delete_item") {
+        if (itemsMap.has(data.id)) {
+          itemsMap.delete(data.id);
+          renderFeed();
+        }
+      } else if (data.type === "chat") {
+        if (!chatList.some(c => c.id === data.id)) {
+          chatList.push({ ...data, time: msgTime });
+          renderChat();
+          if (isRecent && data.uid !== userId) {
+            triggerUnreadAlert();
+          }
+        }
+      }
+    }
+
+    function renderPresenceBar() {
+      const bar = document.getElementById("presence-bar");
+      const now = Date.now();
+      if (membersMap.size === 0) {
+        bar.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">目前無其他成員</span>`;
+        return;
+      }
+
+      let html = "";
+      membersMap.forEach((info, uid) => {
+        const isOnline = !info.forceOffline && (now - info.lastSeen < 20000);
+        const dotClass = isOnline ? "status-online" : "status-offline";
+        const statusText = isOnline ? "在線" : "離線";
+        const meTag = uid === userId ? " (我)" : "";
+        html += `
+          <div class="member-pill" title="${escapeHtml(info.name)} - ${statusText}">
+            <span class="status-dot ${dotClass}"></span>
+            <span>${escapeHtml(info.name)}${meTag}</span>
+          </div>
+        `;
+      });
+      bar.innerHTML = html;
+    }
+
+    function sendTextItem() {
+      const box = document.getElementById("quick-text");
+      const text = box.value.trim();
+      if (!text) return;
+      box.value = "";
+
+      publishPacket({
+        type: "item",
+        id: "it_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        uid: userId,
+        author: currentUser,
+        kind: "text",
+        content: text
+      });
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) processAndSendFile(file);
+      e.target.value = "";
+    }
+
+    function processAndSendFile(file) {
+      if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxDim = 1280;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+
+            publishPacket({
+              type: "item",
+              id: "it_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+              uid: userId,
+              author: currentUser,
+              kind: "image",
+              fileName: file.name || "截圖.jpg",
+              content: dataUrl
+            });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        if (file.size > 750 * 1024) {
+          alert("單一一般檔案請小於 750KB（圖片會自動壓縮不受此限）。");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          publishPacket({
+            type: "item",
+            id: "it_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            uid: userId,
+            author: currentUser,
+            kind: "file",
+            fileName: file.name,
+            fileSize: formatBytes(file.size),
+            content: ev.target.result
+          });
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    window.addEventListener("paste", (e) => {
+      if (!roomCode) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const blob = item.getAsFile();
+          if (blob) {
+            processAndSendFile(blob);
+            showToast("📸 正在上傳貼上的截圖...");
+          }
+        }
+      }
+    });
+
+    const dropZone = document.getElementById("drop-zone");
+    const uploadBox = document.getElementById("upload-box");
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      uploadBox.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => uploadBox.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      uploadBox.classList.remove("dragover");
+      if (e.dataTransfer.files.length > 0) {
+        processAndSendFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function deleteItem(id) {
+      publishPacket({ type: "delete_item", id });
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => showToast("✅ 已複製文字到剪貼簿"));
+    }
+
+    function renderFeed() {
+      const listEl = document.getElementById("feed-list");
+      const sorted = Array.from(itemsMap.values()).sort((a, b) => b.time - a.time);
+      if (sorted.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--text-muted); margin-top:40px; font-size:13px;">尚無同步內容，在上方輸入文字、貼上截圖或拖曳檔案即可開始！</div>`;
+        return;
+      }
+
+      listEl.innerHTML = sorted.map(item => {
+        const timeStr = new Date(item.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        let bodyHtml = "";
+        let actionBtn = "";
+
+        if (item.kind === "text") {
+          bodyHtml = `<div class="feed-text">${escapeHtml(item.content)}</div>`;
+          actionBtn = `<button class="btn btn-ghost btn-sm" onclick='copyText(${JSON.stringify(item.content)})'>複製文字</button>`;
+        } else if (item.kind === "image") {
+          bodyHtml = `<img class="feed-img" src="${item.content}" onclick="window.open(this.src)" title="點擊開啟大圖" />`;
+          actionBtn = `<a class="btn btn-ghost btn-sm" href="${item.content}" download="${escapeHtml(item.fileName)}">下載圖片</a>`;
+        } else if (item.kind === "file") {
+          bodyHtml = `
+            <div class="file-box">
+              <div class="file-info">
+                <div class="file-name">📄 ${escapeHtml(item.fileName)}</div>
+                <div class="file-size">${item.fileSize || ""}</div>
+              </div>
+              <a class="btn btn-primary btn-sm" style="width:auto;" href="${item.content}" download="${escapeHtml(item.fileName)}">下載檔案</a>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="feed-card">
+            <div class="feed-meta">
+              <span><span class="feed-author">${escapeHtml(item.author)}</span> · ${timeStr}</span>
+              <div style="display:flex; gap:6px;">
+                ${actionBtn}
+                <button class="btn btn-ghost btn-sm" style="color:#f87171;" onclick="deleteItem('${item.id}')">刪除</button>
+              </div>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function sendChat() {
+      clearUnreadAlert();
+      const input = document.getElementById("chat-input");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+
+      publishPacket({
+        type: "chat",
+        id: "ch_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        uid: userId,
+        author: currentUser,
+        text
+      });
+    }
+
+    function renderChat() {
+      const box = document.getElementById("chat-messages");
+      const sorted = [...chatList].sort((a, b) => a.time - b.time);
+      box.innerHTML = sorted.map(m => {
+        const isMine = m.uid === userId;
+        const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="msg-item ${isMine ? 'mine' : 'other'}">
+            <div class="msg-sender">${escapeHtml(m.author)} · ${timeStr}</div>
+            <div class="msg-bubble">${escapeHtml(m.text)}</div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / 1048576).toFixed(2) + " MB";
+    }
+  </script>
+</body>
+</html>
