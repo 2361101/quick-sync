@@ -29,8 +29,6 @@
       flex-direction: column;
       overflow: hidden;
     }
-
-    /* 登入畫面 */
     #login-screen {
       position: fixed;
       inset: 0;
@@ -50,26 +48,10 @@
       max-width: 420px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
     }
-    .login-box h1 {
-      font-size: 22px;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .login-box p {
-      color: var(--text-muted);
-      font-size: 13px;
-      margin-bottom: 22px;
-      line-height: 1.6;
-    }
+    .login-box h1 { font-size: 22px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .login-box p { color: var(--text-muted); font-size: 13px; margin-bottom: 22px; line-height: 1.6; }
     .form-group { margin-bottom: 16px; }
-    .form-group label {
-      display: block;
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
+    .form-group label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
     .form-group input {
       width: 100%;
       padding: 11px 12px;
@@ -96,15 +78,10 @@
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-ghost {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
     .btn-ghost:hover { border-color: var(--text-main); color: var(--text-main); }
     .btn-sm { padding: 6px 10px; font-size: 12px; }
 
-    /* 置中主容器（類 LINE 單欄聊天室） */
     .app-container {
       width: 100%;
       max-width: 960px;
@@ -115,9 +92,8 @@
       background: var(--bg-panel);
       border-left: 1px solid var(--border);
       border-right: 1px solid var(--border);
+      position: relative;
     }
-
-    /* 頂部列 */
     header {
       padding: 10px 16px;
       background: #162032;
@@ -127,29 +103,10 @@
       gap: 10px;
       flex-shrink: 0;
     }
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-    }
-    .sync-status {
-      font-size: 12px;
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .sync-status { font-size: 12px; color: var(--accent); display: flex; align-items: center; gap: 4px; }
 
-    /* 頻道切換列（個人空間 vs 公共群） */
     .channel-switcher {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -175,16 +132,9 @@
       gap: 6px;
     }
     .channel-btn:hover { color: var(--text-main); }
-    .channel-btn.active-private {
-      background: var(--primary);
-      color: #fff;
-    }
-    .channel-btn.active-public {
-      background: #d97706;
-      color: #fff;
-    }
+    .channel-btn.active-private { background: var(--primary); color: #fff; }
+    .channel-btn.active-public { background: #d97706; color: #fff; }
 
-    /* 公共群新訊息按鈕閃爍動畫 */
     @keyframes publicAlertPulse {
       0%, 100% {
         background-color: rgba(245, 158, 11, 0.25);
@@ -199,9 +149,7 @@
         box-shadow: 0 0 18px rgba(245, 158, 11, 0.85);
       }
     }
-    .channel-btn.public-unread-flash {
-      animation: publicAlertPulse 0.85s infinite;
-    }
+    .channel-btn.public-unread-flash { animation: publicAlertPulse 0.85s infinite; }
     .unread-dot {
       display: none;
       width: 8px;
@@ -210,23 +158,10 @@
       background: #ef4444;
       box-shadow: 0 0 6px #ef4444;
     }
-    .channel-btn.public-unread-flash .unread-dot {
-      display: inline-block;
-    }
+    .channel-btn.public-unread-flash .unread-dot { display: inline-block; }
 
-    /* 線上成員綠燈/紅燈狀態列 */
-    .presence-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-    .presence-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
+    .presence-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .presence-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
     .member-pill {
       display: inline-flex;
       align-items: center;
@@ -238,16 +173,10 @@
       font-size: 12px;
       white-space: nowrap;
     }
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
     .status-online { background-color: #22c55e; box-shadow: 0 0 6px #22c55e; }
     .status-offline { background-color: #ef4444; opacity: 0.85; }
 
-    /* 聊天訊息與檔案串流主視窗 */
     .chat-stream {
       flex: 1;
       overflow-y: auto;
@@ -263,53 +192,23 @@
       outline: 2px dashed var(--primary);
       outline-offset: -8px;
     }
-
-    .msg-row {
-      display: flex;
-      flex-direction: column;
-      max-width: 78%;
-    }
-    @media (max-width: 640px) {
-      .msg-row { max-width: 90%; }
-    }
+    .msg-row { display: flex; flex-direction: column; max-width: 78%; }
+    @media (max-width: 640px) { .msg-row { max-width: 90%; } }
     .msg-row.mine { align-self: flex-end; align-items: flex-end; }
     .msg-row.other { align-self: flex-start; align-items: flex-start; }
-
-    .msg-meta {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .msg-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
     .msg-bubble {
       padding: 10px 14px;
       border-radius: 14px;
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.55;
       word-break: break-word;
       white-space: pre-wrap;
-      position: relative;
     }
-    .msg-row.mine .msg-bubble {
-      background: #1d4ed8;
-      color: #fff;
-      border-bottom-right-radius: 4px;
-    }
-    .msg-row.other .msg-bubble {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 4px;
-    }
+    .msg-row.mine .msg-bubble { background: #1d4ed8; color: #fff; border-bottom-right-radius: 4px; }
+    .msg-row.other .msg-bubble { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
 
-    /* 氣泡內的圖片顯示（支援右鍵另存圖片） */
-    .chat-image-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .chat-image-wrap { display: flex; flex-direction: column; gap: 8px; }
     .chat-image {
       max-width: 100%;
       max-height: 360px;
@@ -328,17 +227,9 @@
       padding-top: 4px;
       border-top: 1px solid rgba(255,255,255,0.12);
     }
-    .dl-link {
-      color: #93c5fd;
-      text-decoration: none;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .dl-link { color: #93c5fd; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
     .dl-link:hover { text-decoration: underline; color: #fff; }
 
-    /* 氣泡內的 PDF / 一般檔案卡片（支援右鍵另存連結） */
     .chat-file-card {
       display: flex;
       align-items: center;
@@ -349,27 +240,10 @@
       border-radius: 10px;
       min-width: 230px;
     }
-    .file-icon {
-      font-size: 26px;
-      flex-shrink: 0;
-    }
-    .file-details {
-      flex: 1;
-      overflow: hidden;
-    }
-    .file-title {
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: #f8fafc;
-    }
-    .file-sub {
-      font-size: 11px;
-      color: #cbd5e1;
-      margin-top: 2px;
-    }
+    .file-icon { font-size: 26px; flex-shrink: 0; }
+    .file-details { flex: 1; overflow: hidden; }
+    .file-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f8fafc; }
+    .file-sub { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
     .file-dl-btn {
       background: var(--accent);
       color: #064e3b;
@@ -381,7 +255,6 @@
       white-space: nowrap;
     }
     .file-dl-btn:hover { filter: brightness(1.1); }
-
     .copy-mini-btn {
       background: rgba(255,255,255,0.12);
       border: none;
@@ -393,7 +266,6 @@
     }
     .copy-mini-btn:hover { background: rgba(255,255,255,0.25); }
 
-    /* 進度條 */
     .progress-banner {
       display: none;
       background: #1e3a8a;
@@ -404,33 +276,108 @@
       border-top: 1px solid var(--border);
     }
 
-    /* 底部整合輸入列 */
+    /* LINE 風格小表情貼圖面板 */
+    .emoji-popover {
+      display: none;
+      position: absolute;
+      bottom: 72px;
+      left: 16px;
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+      z-index: 60;
+      overflow: hidden;
+      flex-direction: column;
+    }
+    .emoji-popover.show { display: flex; }
+    .emoji-tabs {
+      display: flex;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+      padding: 4px 6px;
+      gap: 4px;
+    }
+    .emoji-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .emoji-tab:hover { color: var(--text-main); background: rgba(255,255,255,0.05); }
+    .emoji-tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      padding: 10px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .emoji-item {
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      padding: 5px 0;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .emoji-item:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: scale(1.18);
+    }
+
+    /* 底部輸入列 */
     .chat-footer {
       padding: 12px 16px;
       background: #162032;
       border-top: 1px solid var(--border);
       display: flex;
       align-items: flex-end;
-      gap: 10px;
+      gap: 8px;
       flex-shrink: 0;
     }
-    .attach-btn {
+    .tool-btn {
       background: var(--bg-card);
       border: 1px solid var(--border);
       color: var(--text-main);
       height: 42px;
-      padding: 0 14px;
+      padding: 0 12px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 5px;
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .attach-btn:hover { border-color: var(--primary); background: #334155; }
+    .tool-btn:hover { border-color: var(--primary); background: #334155; }
+    .emoji-trigger-btn {
+      font-size: 19px;
+      padding: 0 11px;
+    }
+    .emoji-trigger-btn.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.22);
+    }
     .chat-footer textarea {
       flex: 1;
       background: var(--bg-input);
@@ -447,13 +394,7 @@
       font-family: inherit;
     }
     .chat-footer textarea:focus { border-color: var(--primary); }
-    .send-btn {
-      height: 42px;
-      padding: 0 20px;
-      border-radius: 10px;
-      flex-shrink: 0;
-    }
-
+    .send-btn { height: 42px; padding: 0 18px; border-radius: 10px; flex-shrink: 0; }
     .toast {
       position: fixed;
       top: 72px;
@@ -473,11 +414,10 @@
 </head>
 <body>
 
-  <!-- 登入畫面 -->
   <div id="login-screen">
     <div class="login-box">
       <h1>⚡ CloudSync 雲端快傳聊天室</h1>
-      <p>輸入你的專屬帳號名稱即可進入<strong>私人對話空間</strong>（A 電腦與 B 電腦輸入相同名稱即可互傳照片、PDF 檔案與文字），隨時可一鍵切換到<strong>公共群</strong>與大家聊天。</p>
+      <p>完全免費免註冊！輸入你的專屬帳號名稱即可進入<strong>私人對話空間</strong>，隨時可一鍵切換到<strong>公共群</strong>與大家聊天。</p>
       <div class="form-group">
         <label>你的專屬帳號名稱</label>
         <input type="text" id="input-username" placeholder="例如：敏彰、Eric、我的工作帳號" onkeydown="if(event.key==='Enter') loginUser()" />
@@ -486,8 +426,7 @@
     </div>
   </div>
 
-  <!-- 主介面 -->
-  <div class="app-container" onclick="clearTabFlash()">
+  <div class="app-container" onclick="handleContainerClick(event)">
     <header>
       <div class="top-bar">
         <div class="brand">
@@ -495,13 +434,12 @@
           <span class="sync-status" id="conn-indicator">● 連線中</span>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
-          <span style="font-size:12px; color:var(--text-muted);">單檔上限 5MB · 支援右鍵下載與 Ctrl+V 貼圖</span>
+          <span style="font-size:12px; color:var(--text-muted);">單檔上限 10MB · 支援右鍵下載與 Ctrl+V 貼圖</span>
           <button class="btn btn-ghost btn-sm" onclick="toggleSound()" id="btn-sound">🔔 音效：開</button>
           <button class="btn btn-ghost btn-sm" onclick="logoutUser()">切換帳號</button>
         </div>
       </div>
 
-      <!-- 頻道切換（點自己名字回私人空間 / 點公共群大家一起聊） -->
       <div class="channel-switcher">
         <button class="channel-btn active-private" id="tab-private" onclick="switchChannel('private')">
           👤 <span id="tab-my-name">我的私人空間</span>
@@ -511,7 +449,6 @@
         </button>
       </div>
 
-      <!-- 線上成員狀態列 -->
       <div class="presence-row">
         <span class="presence-label">🟢在線 / 🔴離線：</span>
         <div id="presence-bar" style="display:flex; gap:6px; align-items:center;">
@@ -520,19 +457,29 @@
       </div>
     </header>
 
-    <!-- 單一整合對話框（文字、照片、PDF 檔案全部顯示在此） -->
     <main class="chat-stream" id="chat-stream">
       <div style="text-align:center; color:var(--text-muted); margin-top:40px; font-size:13px;">載入對話與檔案中...</div>
     </main>
 
-    <!-- 上傳進度提示 -->
-    <div class="progress-banner" id="upload-progress">⏳ 正在傳送檔案分片...</div>
+    <div class="progress-banner" id="upload-progress">⏳ 正在上傳檔案...</div>
 
-    <!-- 底部輸入與上傳列 -->
+    <!-- LINE 風格小表情選擇面板 -->
+    <div class="emoji-popover" id="emoji-popover" onclick="event.stopPropagation()">
+      <div class="emoji-tabs">
+        <button class="emoji-tab active" onclick="renderEmojiCategory('faces', this)">😊 常用表情</button>
+        <button class="emoji-tab" onclick="renderEmojiCategory('gestures', this)">👍 手勢愛心</button>
+        <button class="emoji-tab" onclick="renderEmojiCategory('objects', this)">☕ 日常辦公</button>
+      </div>
+      <div class="emoji-grid" id="emoji-grid"></div>
+    </div>
+
     <footer class="chat-footer">
       <input type="file" id="file-picker" style="display:none" onchange="handleFileSelect(event)" />
-      <button class="attach-btn" onclick="document.getElementById('file-picker').click()" title="上傳圖片、PDF 或檔案（上限 5MB）">
-        📎 傳檔 / 照片
+      <button class="tool-btn" onclick="document.getElementById('file-picker').click()" title="上傳圖片、PDF 或檔案（上限 10MB）">
+        📎 傳檔
+      </button>
+      <button class="tool-btn emoji-trigger-btn" id="btn-emoji-toggle" onclick="toggleEmojiPicker(event)" title="插入小表情圖示">
+        😊
       </button>
       <textarea id="chat-input" placeholder="輸入訊息、貼上網址，或按 Ctrl+V 直接貼上截圖（Enter 發送，Shift+Enter 換行）..." onkeydown="handleInputKey(event)"></textarea>
       <button class="btn btn-primary send-btn" onclick="sendTextMessage()">發送</button>
@@ -543,25 +490,55 @@
 
   <script>
     const RELAY_BASE = "https://ntfy.sh";
-    const PUBLIC_TOPIC = "cloudsync_v4_public_group_tw";
-    const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB 上限
-    const CHUNK_SIZE = 320 * 1024; // 320KB 分片大小
+    const PUBLIC_TOPIC = "cloudsync_v5_public_group_tw";
+    const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+    // LINE 風格常用小表情分類庫
+    const EMOJI_DATA = {
+      faces: [
+        "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣",
+        "😊", "😇", "🙂", "😉", "😌", "😍", "🥰", "😘",
+        "😋", "😛", "😜", "🤪", "🤨", "🧐", "🤓", "😎",
+        "🥳", "😏", "😒", "😞", "😔", "😟", "😕", "🙁",
+        "😣", "😖", "😫", "😩", "🥺", "😢", "😭", "😤",
+        "😠", "😡", "🤯", "😳", "🥵", "🥶", "😱", "😨",
+        "🤗", "🤔", "🤭", "🤫", "🤥", "😶", "😐", "😑",
+        "🙄", "😬", "😴", "🤤", "😪", "😵", "🤐", "🤢"
+      ],
+      gestures: [
+        "👍", "👎", "👌", "🤌", "🤏", "✌️", "🤞", "🤟",
+        "🤘", "🤙", "👈", "👉", "👆", "👇", "☝️", "👋",
+        "🤚", "🖐️", "✋", "🖖", "👏", "🙌", "👐", "🤲",
+        "🤝", "🙏", "💪", "❤️", "🧡", "💛", "💚", "💙",
+        "💜", "🖤", "🤍", "💔", "❣️", "💕", "💞", "💓",
+        "💗", "💖", "💘", "💝", "✨", "🌟", "💫", "💥",
+        "💢", "💦", "💤", "🎉", "🎊", "🔥", "💯", "🏆"
+      ],
+      objects: [
+        "☕", "🍵", "🧋", "🍺", "🍻", "🥂", "🍰", "🍱",
+        "🍜", "🍔", "🍟", "🍕", "🍎", "🍌", "🍉", "🍓",
+        "💻", "🖥️", "📱", "⌨️", "🖱️", "🖨️", "📷", "🎥",
+        "📁", "📂", "📄", "📑", "📊", "📈", "📉", "📋",
+        "📌", "📍", "📎", "✏️", "🖊️", "🔍", "🔒", "🔑",
+        "⏰", "📅", "✅", "❌", "⚠️", "❓", "❗", "💡",
+        "🚗", "🛵", "✈️", "🚀", "🏠", "🏢", "☀️", "🌧️"
+      ]
+    };
 
     let accountName = "";
     let deviceId = "";
     let deviceLabel = "";
-    let currentMode = "private"; // "private" 或 "public"
+    let currentMode = "private";
     let activeTopic = "";
 
     let eventSource = null;
-    let publicWatcherSource = null; // 專門在背景監聽公共群新訊息以觸發閃爍
+    let publicWatcherSource = null;
     let globalPresenceSource = null;
     let heartbeatTimer = null;
     let presenceCheckTimer = null;
     let soundEnabled = true;
 
     const messagesList = [];
-    const chunkBuffer = new Map();
     const membersMap = new Map();
 
     const ORIGINAL_TITLE = "CloudSync 跨裝置快傳與即時聊天室";
@@ -569,6 +546,9 @@
     let hasTabUnread = false;
 
     window.addEventListener("DOMContentLoaded", () => {
+      // 初始化表情面板預設分類
+      renderEmojiCategory("faces");
+
       const savedAccount = localStorage.getItem("cs_account_name") || "";
       deviceId = localStorage.getItem("cs_device_id") || ("dev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
       localStorage.setItem("cs_device_id", deviceId);
@@ -582,6 +562,49 @@
         loginUser();
       }
     });
+
+    // 表情面板開關與點擊插入游標位置
+    function toggleEmojiPicker(e) {
+      e.stopPropagation();
+      const pop = document.getElementById("emoji-popover");
+      const btn = document.getElementById("btn-emoji-toggle");
+      const isOpen = pop.classList.toggle("show");
+      btn.classList.toggle("active", isOpen);
+    }
+
+    function closeEmojiPicker() {
+      document.getElementById("emoji-popover").classList.remove("show");
+      document.getElementById("btn-emoji-toggle").classList.remove("active");
+    }
+
+    function handleContainerClick() {
+      clearTabFlash();
+      closeEmojiPicker();
+    }
+
+    function renderEmojiCategory(catKey, tabBtn) {
+      if (tabBtn) {
+        document.querySelectorAll(".emoji-tab").forEach(b => b.classList.remove("active"));
+        tabBtn.classList.add("active");
+      }
+      const grid = document.getElementById("emoji-grid");
+      const list = EMOJI_DATA[catKey] || [];
+      grid.innerHTML = list.map(emoji =>
+        `<button type="button" class="emoji-item" onclick="insertEmoji('${emoji}')">${emoji}</button>`
+      ).join("");
+    }
+
+    function insertEmoji(emoji) {
+      const input = document.getElementById("chat-input");
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      const before = input.value.substring(0, start);
+      const after = input.value.substring(end);
+      input.value = before + emoji + after;
+      input.focus();
+      const newPos = start + emoji.length;
+      input.setSelectionRange(newPos, newPos);
+    }
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -614,18 +637,19 @@
       clearInterval(heartbeatTimer);
       clearInterval(presenceCheckTimer);
       clearTabFlash();
+      closeEmojiPicker();
       document.getElementById("login-screen").style.display = "flex";
     }
 
     function getPrivateTopic(acc) {
       const safeHash = btoa(encodeURIComponent(acc.toLowerCase())).replace(/[^a-zA-Z0-9]/g, "").slice(0, 32);
-      return "cloudsync_v4_priv_" + safeHash;
+      return "cloudsync_v5_priv_" + safeHash;
     }
 
-    // 切換「自己名字（私人空間）」或「公共群」
     function switchChannel(mode) {
       currentMode = mode;
       clearTabFlash();
+      closeEmojiPicker();
 
       const btnPriv = document.getElementById("tab-private");
       const btnPub = document.getElementById("tab-public");
@@ -638,29 +662,23 @@
         activeTopic = getPrivateTopic(accountName);
       } else {
         btnPriv.className = "channel-btn";
-        // 點進公共群時，移除閃爍狀態並設為啟用
         btnPub.className = "channel-btn active-public";
-        chatInput.placeholder = "在公共群發送訊息、圖片或檔案給大家...";
+        chatInput.placeholder = "在公共群發送訊息、表情、圖片或檔案給大家...";
         activeTopic = PUBLIC_TOPIC;
       }
 
       connectActiveStream();
     }
 
-    // 背景持續監聽「公共群」新訊息：當人在私人空間時，公共群有新訊息就讓「公共群」按鈕閃爍
     function startPublicGroupWatcher() {
       if (publicWatcherSource) publicWatcherSource.close();
       publicWatcherSource = new EventSource(`${RELAY_BASE}/${PUBLIC_TOPIC}/sse`);
       publicWatcherSource.onmessage = (event) => {
         try {
           const env = JSON.parse(event.data);
-          if (!env.message) return;
-          const data = JSON.parse(env.message);
-          if (data.uid === deviceId) return;
-
-          // 只有完整訊息或檔案的第一個分片才觸發一次提醒
-          const isNotifyEvent = (data.type === "msg") || (data.type === "file_chunk" && data.chunkIndex === 0);
-          if (!isNotifyEvent) return;
+          if (!env.message && !env.attachment) return;
+          const meta = parseEnvelopeMeta(env);
+          if (meta.uid === deviceId) return;
 
           if (currentMode !== "public") {
             document.getElementById("tab-public").classList.add("public-unread-flash");
@@ -674,12 +692,11 @@
       };
     }
 
-    // 全域在線狀態監控（綠燈／紅燈）
     function startGlobalPresence() {
       if (globalPresenceSource) globalPresenceSource.close();
       membersMap.clear();
 
-      globalPresenceSource = new EventSource(`${RELAY_BASE}/${PUBLIC_TOPIC}_presence/sse?since=1m`);
+      globalPresenceSource = new EventSource(`${RELAY_BASE}/${PUBLIC_TOPIC}_presence/sse?since=2m`);
       globalPresenceSource.onmessage = (event) => {
         try {
           const env = JSON.parse(event.data);
@@ -730,8 +747,8 @@
       };
 
       sendBeat();
-      heartbeatTimer = setInterval(sendBeat, 8000);
-      presenceCheckTimer = setInterval(renderPresenceBar, 3000);
+      heartbeatTimer = setInterval(sendBeat, 25000);
+      presenceCheckTimer = setInterval(renderPresenceBar, 5000);
 
       window.addEventListener("beforeunload", () => {
         navigator.sendBeacon(`${RELAY_BASE}/${PUBLIC_TOPIC}_presence`, JSON.stringify({
@@ -751,7 +768,7 @@
 
       let html = "";
       membersMap.forEach((info, uid) => {
-        const isOnline = !info.forceOffline && (now - info.lastSeen < 20000);
+        const isOnline = !info.forceOffline && (now - info.lastSeen < 60000);
         const dotClass = isOnline ? "status-online" : "status-offline";
         const isMe = uid === deviceId;
         const roomTag = info.mode === "public" ? " [公共群]" : "";
@@ -765,11 +782,39 @@
       bar.innerHTML = html;
     }
 
-    // 連線目前對話串流（拉取最近 12 小時紀錄 + 即時接收）
+    function parseEnvelopeMeta(env) {
+      if (env.attachment && env.attachment.url) {
+        let meta = { uid: "", author: "成員" };
+        try {
+          if (env.message) meta = JSON.parse(env.message);
+        } catch (e) {}
+        return {
+          id: env.id,
+          uid: meta.uid || "",
+          author: meta.author || "成員",
+          kind: meta.kind || "file",
+          fileName: env.attachment.name || meta.fileName || "檔案",
+          fileSize: env.attachment.size ? formatBytes(env.attachment.size) : "",
+          url: env.attachment.url,
+          content: "",
+          time: (env.time * 1000) || Date.now()
+        };
+      }
+
+      const parsed = JSON.parse(env.message);
+      return {
+        id: parsed.id || env.id,
+        uid: parsed.uid || "",
+        author: parsed.author || "成員",
+        kind: parsed.kind || "text",
+        content: parsed.content || "",
+        time: (env.time * 1000) || Date.now()
+      };
+    }
+
     function connectActiveStream() {
       if (eventSource) eventSource.close();
       messagesList.length = 0;
-      chunkBuffer.clear();
       renderChatStream();
 
       const ind = document.getElementById("conn-indicator");
@@ -790,70 +835,20 @@
 
       eventSource.onmessage = (event) => {
         try {
-          const envelope = JSON.parse(event.data);
-          if (!envelope.message) return;
-          const payload = JSON.parse(envelope.message);
-          handleStreamPayload(payload, (envelope.time * 1000) || Date.now());
+          const env = JSON.parse(event.data);
+          if (!env.message && !env.attachment) return;
+          const msgObj = parseEnvelopeMeta(env);
+          if (!messagesList.some(m => m.id === msgObj.id)) {
+            messagesList.push(msgObj);
+            renderChatStream();
+            const isRecent = (Date.now() - msgObj.time) < 15000;
+            if (isRecent && msgObj.uid !== deviceId && document.hidden) {
+              triggerTabTitleFlash("【💬 新訊息！】");
+              playBeep();
+            }
+          }
         } catch (e) {}
       };
-    }
-
-    function handleStreamPayload(data, msgTime) {
-      const isRecent = (Date.now() - msgTime) < 15000;
-
-      if (data.type === "msg") {
-        if (!messagesList.some(m => m.id === data.id)) {
-          messagesList.push({ ...data, time: msgTime });
-          renderChatStream();
-          if (isRecent && data.uid !== deviceId && document.hidden) {
-            triggerTabTitleFlash("【💬 新訊息！】");
-            playBeep();
-          }
-        }
-      } else if (data.type === "file_chunk") {
-        if (messagesList.some(m => m.id === data.fileId)) return;
-        if (!chunkBuffer.has(data.fileId)) {
-          chunkBuffer.set(data.fileId, {
-            meta: data,
-            chunks: new Array(data.totalChunks),
-            receivedCount: 0,
-            time: msgTime
-          });
-        }
-        const entry = chunkBuffer.get(data.fileId);
-        if (!entry.chunks[data.chunkIndex]) {
-          entry.chunks[data.chunkIndex] = data.chunkData;
-          entry.receivedCount++;
-        }
-        if (entry.receivedCount === data.totalChunks) {
-          const fullDataUrl = entry.chunks.join("");
-          messagesList.push({
-            type: "msg",
-            id: data.fileId,
-            uid: data.uid,
-            author: data.author,
-            kind: data.kind,
-            fileName: data.fileName,
-            fileSize: data.fileSize,
-            content: fullDataUrl,
-            time: entry.time
-          });
-          chunkBuffer.delete(data.fileId);
-          renderChatStream();
-          if (isRecent && data.uid !== deviceId && document.hidden) {
-            triggerTabTitleFlash("【📎 收到新檔案！】");
-            playBeep();
-          }
-        }
-      }
-    }
-
-    async function publishPacket(obj) {
-      const res = await fetch(`${RELAY_BASE}/${activeTopic}`, {
-        method: "POST",
-        body: JSON.stringify(obj)
-      });
-      if (!res.ok) throw new Error("傳送失敗");
     }
 
     function handleInputKey(e) {
@@ -864,22 +859,43 @@
     }
 
     async function sendTextMessage() {
+      closeEmojiPicker();
       const input = document.getElementById("chat-input");
       const text = input.value.trim();
       if (!text) return;
-      input.value = "";
 
+      const byteLen = new Blob([text]).size;
+      if (byteLen > 3200) {
+        const txtBlob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const txtFile = new File([txtBlob], `長文字筆記_${new Date().toTimeString().slice(0,5).replace(":","")}.txt`, { type: "text/plain" });
+        input.value = "";
+        await uploadBinaryAttachment(txtFile, "file");
+        return;
+      }
+
+      input.value = "";
       try {
-        await publishPacket({
-          type: "msg",
-          id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          uid: deviceId,
-          author: `${accountName} (${deviceLabel})`,
-          kind: "text",
-          content: text
+        const res = await fetch(`${RELAY_BASE}/${activeTopic}`, {
+          method: "POST",
+          body: JSON.stringify({
+            id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            uid: deviceId,
+            author: `${accountName} (${deviceLabel})`,
+            kind: "text",
+            content: text
+          })
         });
+        if (!res.ok) {
+          input.value = text;
+          if (res.status === 429) {
+            alert("發送太頻繁被暫時限制（HTTP 429），請等待 10 秒後再試。");
+          } else {
+            alert(`發送失敗（錯誤代碼：${res.status}），請稍後再試。`);
+          }
+        }
       } catch (e) {
-        alert("發送失敗，請檢查網路連線。");
+        input.value = text;
+        alert("無法連線至伺服器，請確認目前網路是否放行 ntfy.sh。");
       }
     }
 
@@ -891,93 +907,53 @@
 
     function processAndSendFile(file) {
       if (file.size > MAX_FILE_BYTES) {
-        alert(`檔案大小為 ${formatBytes(file.size)}，超過 5MB 上限！請選擇 5MB 以內的檔案。`);
+        alert(`檔案大小為 ${formatBytes(file.size)}，超過 10MB 上限！`);
         return;
       }
-
-      if (file.type.startsWith("image/")) {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            const maxDim = 1600;
-            let w = img.width, h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-              else { w = Math.round(w * maxDim / h); h = maxDim; }
-            }
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-            sendDataUrlInChunks(dataUrl, "image", file.name || "照片.jpg", formatBytes(file.size));
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      } else {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          sendDataUrlInChunks(ev.target.result, "file", file.name, formatBytes(file.size));
-        };
-        reader.readAsDataURL(file);
-      }
+      const isImage = file.type.startsWith("image/");
+      uploadBinaryAttachment(file, isImage ? "image" : "file");
     }
 
-    async function sendDataUrlInChunks(dataUrl, kind, fileName, fileSizeStr) {
-      const fileId = "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-      const authorLabel = `${accountName} (${deviceLabel})`;
+    async function uploadBinaryAttachment(file, kind) {
       const progEl = document.getElementById("upload-progress");
-
-      if (dataUrl.length <= CHUNK_SIZE) {
-        try {
-          await publishPacket({
-            type: "msg",
-            id: fileId,
-            uid: deviceId,
-            author: authorLabel,
-            kind,
-            fileName,
-            fileSize: fileSizeStr,
-            content: dataUrl
-          });
-        } catch (e) {
-          alert("上傳失敗，請稍後再試。");
-        }
-        return;
-      }
-
-      const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
       progEl.style.display = "block";
+      progEl.textContent = `⏳ 正在上傳「${file.name}」(${formatBytes(file.size)})...`;
 
       try {
-        for (let i = 0; i < totalChunks; i++) {
-          progEl.textContent = `⏳ 正在傳送「${fileName}」(${i + 1} / ${totalChunks} 分片)...`;
-          const chunkData = dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-          await publishPacket({
-            type: "file_chunk",
-            fileId,
-            uid: deviceId,
-            author: authorLabel,
-            kind,
-            fileName,
-            fileSize: fileSizeStr,
-            chunkIndex: i,
-            totalChunks,
-            chunkData
-          });
-          await new Promise(r => setTimeout(r, 120));
+        const metaHeader = JSON.stringify({
+          uid: deviceId,
+          author: `${accountName} (${deviceLabel})`,
+          kind,
+          fileName: file.name
+        });
+
+        const res = await fetch(`${RELAY_BASE}/${activeTopic}`, {
+          method: "PUT",
+          headers: {
+            "Filename": encodeURIComponent(file.name),
+            "Message": metaHeader
+          },
+          body: file
+        });
+
+        if (!res.ok) {
+          if (res.status === 413) {
+            alert("檔案超過伺服器單檔限制！");
+          } else if (res.status === 429) {
+            alert("上傳太頻繁被暫時限制，請等 10 秒後再傳。");
+          } else {
+            alert(`上傳失敗（錯誤代碼：${res.status}）`);
+          }
+          return;
         }
-        showToast(`✅「${fileName}」已傳送到對話框！`);
+        showToast(`✅「${file.name}」上傳成功！`);
       } catch (e) {
-        alert("檔案分片傳送中斷，請檢查網路後重試。");
+        alert("檔案上傳失敗，請確認網路連線是否被阻擋。");
       } finally {
         progEl.style.display = "none";
       }
     }
 
-    // 支援 Ctrl+V 貼上截圖
     window.addEventListener("paste", (e) => {
       if (!accountName) return;
       const items = e.clipboardData?.items;
@@ -986,14 +962,13 @@
         if (item.type.startsWith("image/")) {
           const blob = item.getAsFile();
           if (blob) {
-            processAndSendFile(blob);
-            showToast("📸 正在上傳貼上的截圖...");
+            const namedFile = new File([blob], `截圖_${Date.now()}.png`, { type: blob.type || "image/png" });
+            processAndSendFile(namedFile);
           }
         }
       }
     });
 
-    // 支援拖曳檔案或圖片直接進對話框
     const streamEl = document.getElementById("chat-stream");
     streamEl.addEventListener("dragover", (e) => {
       e.preventDefault();
@@ -1013,7 +988,7 @@
     }
 
     function getFileEmoji(name) {
-      const lower = (name || "").toLowerCase();
+      const lower = decodeURIComponent(name || "").toLowerCase();
       if (lower.endsWith(".pdf")) return "📕";
       if (lower.endsWith(".zip") || lower.endsWith(".rar") || lower.endsWith(".7z")) return "📦";
       if (lower.endsWith(".xls") || lower.endsWith(".xlsx") || lower.endsWith(".csv")) return "📊";
@@ -1021,15 +996,14 @@
       return "📄";
     }
 
-    // 渲染單一整合式對話串流
     function renderChatStream() {
       const box = document.getElementById("chat-stream");
       const sorted = [...messagesList].sort((a, b) => a.time - b.time);
 
       if (sorted.length === 0) {
         const hint = currentMode === "private"
-          ? `這裡是「${escapeHtml(accountName)}」的私人對話空間，可直接傳送文字、拖曳 PDF/檔案（上限 5MB）或按 Ctrl+V 貼上照片！`
-          : "目前公共群尚無對話紀錄，歡迎發送訊息或分享圖片檔案與大家交流！";
+          ? `這裡是「${escapeHtml(accountName)}」的私人對話空間，可直接傳送文字、拖曳 PDF/檔案（上限 10MB）或按 Ctrl+V 貼上照片！`
+          : "目前公共群尚無對話紀錄，歡迎發送訊息、表情或分享圖片檔案與大家交流！";
         box.innerHTML = `<div style="text-align:center; color:var(--text-muted); margin-top:40px; font-size:13px; padding:0 24px;">${hint}</div>`;
         return;
       }
@@ -1037,6 +1011,7 @@
       box.innerHTML = sorted.map(m => {
         const isMine = m.uid === deviceId;
         const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const cleanName = decodeURIComponent(m.fileName || "檔案");
         let bubbleContent = "";
 
         if (m.kind === "text") {
@@ -1047,27 +1022,25 @@
             </div>
           `;
         } else if (m.kind === "image") {
-          // 圖片直接渲染 <img> 標籤，按右鍵即可「另存圖片」，也可點下載或放大
           bubbleContent = `
             <div class="chat-image-wrap">
-              <img class="chat-image" src="${m.content}" alt="${escapeHtml(m.fileName)}" onclick="window.open(this.src)" title="按右鍵可另存圖片，點擊開啟大圖" />
+              <img class="chat-image" src="${m.url}" alt="${escapeHtml(cleanName)}" onclick="window.open(this.src)" title="按右鍵可另存圖片，點擊開啟大圖" />
               <div class="media-actions">
-                <span style="color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px;">${escapeHtml(m.fileName)}</span>
-                <a class="dl-link" href="${m.content}" download="${escapeHtml(m.fileName)}">⬇ 下載原圖</a>
+                <span style="color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px;">${escapeHtml(cleanName)}</span>
+                <a class="dl-link" href="${m.url}" target="_blank" download="${escapeHtml(cleanName)}">⬇ 開啟 / 下載原圖</a>
               </div>
             </div>
           `;
-        } else if (m.kind === "file") {
-          // PDF 與各類檔案卡片，按右鍵可「另存連結為...」，點擊直接下載
-          const icon = getFileEmoji(m.fileName);
+        } else {
+          const icon = getFileEmoji(cleanName);
           bubbleContent = `
             <div class="chat-file-card">
               <div class="file-icon">${icon}</div>
               <div class="file-details">
-                <div class="file-title" title="${escapeHtml(m.fileName)}">${escapeHtml(m.fileName)}</div>
+                <div class="file-title" title="${escapeHtml(cleanName)}">${escapeHtml(cleanName)}</div>
                 <div class="file-sub">${m.fileSize || "檔案"} · 可右鍵另存</div>
               </div>
-              <a class="file-dl-btn" href="${m.content}" download="${escapeHtml(m.fileName)}">下載</a>
+              <a class="file-dl-btn" href="${m.url}" target="_blank" download="${escapeHtml(cleanName)}">下載</a>
             </div>
           `;
         }
@@ -1085,7 +1058,6 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    // 音效與分頁標題閃爍控制
     function toggleSound() {
       soundEnabled = !soundEnabled;
       document.getElementById("btn-sound").textContent = soundEnabled ? "🔔 音效：開" : "🔕 音效：關";
