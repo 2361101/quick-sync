@@ -26,7 +26,7 @@
       background-color: var(--bg-body);
       color: var(--text-main);
       height: 100vh;
-      height: 100dvh; /* 動態適應手機瀏覽器網址列與虛擬鍵盤高度 */
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -189,7 +189,7 @@
 
     .chat-stream {
       flex: 1;
-      min-height: 0; /* 關鍵：允許在 Flex 容器內正常縮放捲動，不把底部輸入框擠出畫面 */
+      min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       padding: 14px;
@@ -288,7 +288,6 @@
       flex-shrink: 0;
     }
 
-    /* LINE 風格小表情貼圖面板 */
     .emoji-popover {
       display: none;
       position: absolute;
@@ -347,7 +346,6 @@
     }
     .emoji-item:hover { background: rgba(255, 255, 255, 0.12); }
 
-    /* 底部輸入列（適配手機安全區域與觸控高度） */
     .chat-footer {
       padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)) 12px;
       background: #162032;
@@ -380,13 +378,13 @@
     .emoji-trigger-btn.active { border-color: var(--primary); background: rgba(59, 130, 246, 0.22); }
     .chat-footer textarea {
       flex: 1;
-      min-width: 0; /* 防止手機版輸入框撐寬把發送按鈕擠出螢幕 */
+      min-width: 0;
       background: var(--bg-input);
       border: 1px solid var(--border);
       border-radius: 10px;
       color: var(--text-main);
       padding: 9px 11px;
-      font-size: 16px; /* 16px 可避免 iOS/Android 自動放大畫面 */
+      font-size: 16px;
       line-height: 1.3;
       height: 40px;
       max-height: 96px;
@@ -397,7 +395,6 @@
     .chat-footer textarea:focus { border-color: var(--primary); }
     .send-btn { height: 40px; padding: 0 14px; border-radius: 10px; flex-shrink: 0; font-size: 14px; }
 
-    /* 手機版專屬微調 */
     @media (max-width: 640px) {
       .desktop-hint { display: none; }
       .btn-text-hide-mobile { display: none; }
@@ -431,10 +428,10 @@
   <div id="login-screen">
     <div class="login-box">
       <h1>⚡ CloudSync 雲端快傳聊天室</h1>
-      <p>完全免費、零速率限制！輸入你的專屬帳號名稱即可進入<strong>私人對話空間</strong>，隨時可一鍵切換到<strong>公共群</strong>與大家聊天。</p>
+      <p>完全免費免註冊！輸入你的專屬帳號名稱即可進入<strong>私人對話空間</strong>，隨時可一鍵切換到<strong>公共群</strong>與大家聊天。</p>
       <div class="form-group">
         <label>你的專屬帳號名稱</label>
-        <input type="text" id="input-username" placeholder="例如：敏彰、Eric、我的工作帳號" onkeydown="if(event.key==='Enter') loginUser()" />
+        <input type="text" id="input-username" placeholder="例如：Eric、A電腦、我的工作帳號" onkeydown="if(event.key==='Enter') loginUser()" />
       </div>
       <button class="btn btn-primary" style="width:100%;" onclick="loginUser()">進入我的私人空間</button>
     </div>
@@ -448,7 +445,7 @@
           <span class="sync-status" id="conn-indicator">● 連線中</span>
         </div>
         <div style="display:flex; gap:6px; align-items:center;">
-          <span class="desktop-hint">不限發送次數 · 支援右鍵下載與 Ctrl+V 貼圖</span>
+          <span class="desktop-hint">支援右鍵下載與 Ctrl+V 貼圖</span>
           <button class="btn btn-ghost btn-sm" onclick="toggleSound()" id="btn-sound">🔔 音效：開</button>
           <button class="btn btn-ghost btn-sm" onclick="logoutUser()">切換帳號</button>
         </div>
@@ -503,8 +500,15 @@
   <div class="toast" id="toast">已複製！</div>
 
   <script>
-    const BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
-    const BASE_PREFIX = "tw_cloudsync_v6_99281";
+    // 雙節點自動備援清單：優先使用標準 443 埠穿透企業防火牆，若 6 秒未連上自動切換備援節點
+    const BROKER_LIST = [
+      { name: "標準443節點", url: "wss://mqtt.eclipseprojects.io:443/mqtt" },
+      { name: "Mosquitto官方節點", url: "wss://test.mosquitto.org:8081" }
+    ];
+    let currentBrokerIdx = 0;
+    let connectWatchdog = null;
+
+    const BASE_PREFIX = "tw_cloudsync_v7_88310";
     const PUBLIC_TOPIC = `${BASE_PREFIX}/public`;
     const PRESENCE_TOPIC = `${BASE_PREFIX}/presence`;
     const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -576,7 +580,6 @@
       }
     });
 
-    // 手機鍵盤彈出後自動捲動到底部
     function scrollToBottomAfterKeyboard() {
       setTimeout(() => {
         const box = document.getElementById("chat-stream");
@@ -664,6 +667,7 @@
 
     function logoutUser() {
       if (mqttClient) mqttClient.end(true);
+      clearTimeout(connectWatchdog);
       clearInterval(heartbeatTimer);
       clearInterval(presenceCheckTimer);
       clearTabFlash();
@@ -697,17 +701,27 @@
 
     function connectMqttBroker() {
       if (mqttClient) mqttClient.end(true);
+      clearTimeout(connectWatchdog);
 
+      const broker = BROKER_LIST[currentBrokerIdx];
       const ind = document.getElementById("conn-indicator");
-      ind.textContent = "● 連線中...";
+      ind.textContent = `● 連線中 (${broker.name})...`;
       ind.style.color = "#f59e0b";
 
       const privTopic = getPrivateTopic(accountName);
 
-      mqttClient = mqtt.connect(BROKER_URL, {
+      // 若 6 秒內未成功連上，自動切換至備援節點
+      connectWatchdog = setTimeout(() => {
+        if (!mqttClient || !mqttClient.connected) {
+          currentBrokerIdx = (currentBrokerIdx + 1) % BROKER_LIST.length;
+          connectMqttBroker();
+        }
+      }, 6000);
+
+      mqttClient = mqtt.connect(broker.url, {
         clientId: "cs_" + deviceId + "_" + Math.random().toString(36).slice(2, 5),
         clean: true,
-        reconnectPeriod: 3000,
+        reconnectPeriod: 4000,
         will: {
           topic: PRESENCE_TOPIC,
           payload: JSON.stringify({ type: "leave", uid: deviceId }),
@@ -717,7 +731,8 @@
       });
 
       mqttClient.on("connect", () => {
-        ind.textContent = "● 已連線";
+        clearTimeout(connectWatchdog);
+        ind.textContent = `● 已連線 (${broker.name})`;
         ind.style.color = "#10b981";
 
         mqttClient.subscribe([privTopic, PUBLIC_TOPIC, PRESENCE_TOPIC], (err) => {
@@ -916,7 +931,7 @@
       if (!text) return;
 
       if (!mqttClient || !mqttClient.connected) {
-        alert("目前尚未連上伺服器，請稍候 2 秒再試。");
+        alert("目前尚未連上伺服器，請確認公司防火牆是否阻擋外部 WebSocket 連線，或稍候 3 秒再試。");
         return;
       }
 
