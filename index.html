@@ -441,7 +441,7 @@
       <div class="top-bar">
         <div class="brand">
           <span>⚡ CloudSync</span>
-          <span class="sync-status" id="conn-indicator">● HTTPS 就緒</span>
+          <span class="sync-status" id="conn-indicator">● 連線中</span>
         </div>
         <div style="display:flex; gap:6px; align-items:center;">
           <span class="desktop-hint">純 HTTPS 穿透 · 支援右鍵下載與 Ctrl+V 貼圖</span>
@@ -498,10 +498,9 @@
   <div class="toast" id="toast">已複製！</div>
 
   <script>
-    // 純標準 HTTPS 短輪詢模式（無 WebSocket、無 SSE 長連線，完全繞過企業防火牆攔截）
     const HTTP_BASE = "https://ntfy.sh";
-    const PUBLIC_TOPIC = "cs_https_v8_public_tw_901";
-    const PRESENCE_TOPIC = "cs_https_v8_presence_tw_901";
+    const PUBLIC_TOPIC = "cs_https_v9_public_tw_901";
+    const PRESENCE_TOPIC = "cs_https_v9_presence_tw_901";
     const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
     const EMOJI_DATA = {
@@ -549,7 +548,6 @@
     const seenIds = new Set();
     const membersMap = new Map();
 
-    // 記錄各頻道最後拉取的時間戳（秒），避免重複抓舊資料
     let lastPrivSince = "12h";
     let lastPubSince = "12h";
     let lastPresSince = "2m";
@@ -640,7 +638,7 @@
 
     function getPrivateTopic(acc) {
       const safeHash = btoa(encodeURIComponent(acc.toLowerCase())).replace(/[^a-zA-Z0-9]/g, "").slice(0, 32);
-      return `cs_https_v8_priv_${safeHash}`;
+      return `cs_https_v9_priv_${safeHash}`;
     }
 
     function loginUser() {
@@ -701,7 +699,6 @@
       return currentMode === "private" ? getPrivateTopic(accountName) : PUBLIC_TOPIC;
     }
 
-    // 純 HTTPS 短輪詢迴圈（一次請求同時拉取私人、公共與在線狀態，極省流量且不被防火牆攔截）
     function startHttpSyncLoop() {
       clearInterval(pollTimer);
       clearInterval(heartbeatTimer);
@@ -709,9 +706,8 @@
       sendHttpHeartbeat();
       pollAllTopics(true);
 
-      // 每 2.5 秒透過標準 HTTPS GET 檢查新訊息
-      pollTimer = setInterval(() => pollAllTopics(false), 2500);
-      // 每 25 秒送出一次在線心跳
+      // 每 4 秒透過純 HTTPS GET 檢查新訊息，兼顧即時性與不觸發限流
+      pollTimer = setInterval(() => pollAllTopics(false), 4000);
       heartbeatTimer = setInterval(sendHttpHeartbeat, 25000);
     }
 
@@ -754,10 +750,9 @@
           fetchTopicJson(PRESENCE_TOPIC, lastPresSince)
         ]);
 
-        ind.textContent = "● HTTPS 已連線";
+        ind.textContent = "● 已連線";
         ind.style.color = "#10b981";
 
-        // 處理私人訊息
         let privUpdated = false;
         for (const env of privLines) {
           if (env.time) lastPrivSince = String(env.time);
@@ -774,7 +769,6 @@
           }
         }
 
-        // 處理公共群訊息
         let pubUpdated = false;
         for (const env of pubLines) {
           if (env.time) lastPubSince = String(env.time);
@@ -797,7 +791,6 @@
           }
         }
 
-        // 處理在線成員燈號
         for (const env of presLines) {
           if (env.time) lastPresSince = String(env.time);
           if (!env.message) continue;
@@ -825,16 +818,17 @@
           renderChatStream();
         }
       } catch (err) {
-        ind.textContent = "● 連線受阻，重試中...";
+        ind.textContent = "● 重試連線中...";
         ind.style.color = "#f59e0b";
       } finally {
         isPolling = false;
       }
     }
 
+    // 移除自訂 HTTP Header，避免瀏覽器觸發 CORS OPTIONS 預檢阻擋
     async function fetchTopicJson(topic, sinceParam) {
-      const url = `${HTTP_BASE}/${topic}/json?poll=1&since=${encodeURIComponent(sinceParam)}`;
-      const res = await fetch(url, { cache: "no-store" });
+      const url = `${HTTP_BASE}/${topic}/json?poll=1&since=${encodeURIComponent(sinceParam)}&_t=${Date.now()}`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const rawText = await res.text();
       if (!rawText.trim()) return [];
@@ -938,11 +932,10 @@
           alert(res.status === 429 ? "發送太頻繁被暫時限制，請稍候 10 秒。" : `發送失敗（HTTP ${res.status}）`);
           return;
         }
-        // 送出後立刻拉取一次最新畫面
         pollAllTopics(false);
       } catch (e) {
         input.value = text;
-        alert("無法連線至伺服器，請確認公司防火牆是否封鎖外部網站。");
+        alert("無法連線至伺服器，請確認網路狀態。");
       }
     }
 
@@ -964,7 +957,7 @@
     async function uploadBinaryAttachment(file, kind) {
       const progEl = document.getElementById("upload-progress");
       progEl.style.display = "block";
-      progEl.textContent = `⏳ 正在透過 HTTPS 上傳「${file.name}」(${formatBytes(file.size)})...`;
+      progEl.textContent = `⏳ 正在上傳「${file.name}」(${formatBytes(file.size)})...`;
 
       try {
         const metaHeader = JSON.stringify({
