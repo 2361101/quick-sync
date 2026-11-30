@@ -427,7 +427,7 @@
   <div id="login-screen">
     <div class="login-box">
       <h1>⚡ CloudSync 雲端快傳聊天室</h1>
-      <p>採用純 HTTPS 穿透模式！輸入你的專屬帳號名稱即可進入<strong>私人對話空間</strong>，隨時可一鍵切換到<strong>公共群</strong>與大家聊天。</p>
+      <p>專屬私有雲端中繼，零限流！輸入你的專屬帳號名稱即可進入<strong>私人對話空間</strong>，隨時可一鍵切換到<strong>公共群</strong>與大家聊天。</p>
       <div class="form-group">
         <label>你的專屬帳號名稱</label>
         <input type="text" id="input-username" placeholder="例如：Eric、A電腦、我的工作帳號" onkeydown="if(event.key==='Enter') loginUser()" />
@@ -444,7 +444,7 @@
           <span class="sync-status" id="conn-indicator">● 連線中</span>
         </div>
         <div style="display:flex; gap:6px; align-items:center;">
-          <span class="desktop-hint">純 HTTPS 穿透 · 支援右鍵下載與 Ctrl+V 貼圖</span>
+          <span class="desktop-hint">專屬中繼 · 支援右鍵下載與 Ctrl+V 貼圖</span>
           <button class="btn btn-ghost btn-sm" onclick="toggleSound()" id="btn-sound">🔔 音效：開</button>
           <button class="btn btn-ghost btn-sm" onclick="logoutUser()">切換帳號</button>
         </div>
@@ -484,7 +484,7 @@
 
     <footer class="chat-footer">
       <input type="file" id="file-picker" style="display:none" onchange="handleFileSelect(event)" />
-      <button class="tool-btn" onclick="document.getElementById('file-picker').click()" title="上傳圖片、PDF 或檔案（上限 10MB）">
+      <button class="tool-btn" onclick="document.getElementById('file-picker').click()" title="上傳圖片、PDF 或檔案（上限 5MB）">
         📎<span class="btn-text-hide-mobile"> 傳檔</span>
       </button>
       <button class="tool-btn emoji-trigger-btn" id="btn-emoji-toggle" onclick="toggleEmojiPicker(event)" title="插入小表情圖示">
@@ -498,11 +498,9 @@
   <div class="toast" id="toast">已複製！</div>
 
   <script>
-    const HTTP_BASE = "https://ntfy.sh";
-    const PUBLIC_TOPIC = "cs_https_v9_public_tw_901";
-    const PRESENCE_TOPIC = "cs_https_v9_presence_tw_901";
-    const MAX_FILE_BYTES = 10 * 1024 * 1024;
+    const API_URL = "https://quick-sync-api.gyanubis.workers.dev";
 
+    const MAX_FILE_BYTES = 5 * 1024 * 1024;
     const EMOJI_DATA = {
       faces: [
         "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣",
@@ -543,14 +541,10 @@
     let isPolling = false;
     let soundEnabled = true;
 
-    const privateMessages = [];
-    const publicMessages = [];
-    const seenIds = new Set();
-    const membersMap = new Map();
-
-    let lastPrivSince = "12h";
-    let lastPubSince = "12h";
-    let lastPresSince = "2m";
+    let privateMessages = [];
+    let publicMessages = [];
+    let knownPublicCount = -1;
+    let membersMap = {};
 
     const ORIGINAL_TITLE = "CloudSync 跨裝置快傳與即時聊天室";
     let titleFlashInterval = null;
@@ -636,11 +630,6 @@
       setTimeout(() => { t.style.display = "none"; }, 2200);
     }
 
-    function getPrivateTopic(acc) {
-      const safeHash = btoa(encodeURIComponent(acc.toLowerCase())).replace(/[^a-zA-Z0-9]/g, "").slice(0, 32);
-      return `cs_https_v9_priv_${safeHash}`;
-    }
-
     function loginUser() {
       const name = document.getElementById("input-username").value.trim();
       if (!name) {
@@ -652,17 +641,10 @@
 
       document.getElementById("tab-my-name").textContent = accountName;
       document.getElementById("login-screen").style.display = "none";
-
-      privateMessages.length = 0;
-      publicMessages.length = 0;
-      seenIds.clear();
-      membersMap.clear();
-      lastPrivSince = "12h";
-      lastPubSince = "12h";
-      lastPresSince = "2m";
+      knownPublicCount = -1;
 
       switchChannel("private");
-      startHttpSyncLoop();
+      startSyncLoop();
     }
 
     function logoutUser() {
@@ -695,36 +677,23 @@
       renderChatStream();
     }
 
-    function getActiveTopic() {
-      return currentMode === "private" ? getPrivateTopic(accountName) : PUBLIC_TOPIC;
-    }
-
-    function startHttpSyncLoop() {
+    function startSyncLoop() {
       clearInterval(pollTimer);
       clearInterval(heartbeatTimer);
 
-      sendHttpHeartbeat();
-      pollAllTopics(true);
+      sendHeartbeat();
+      syncData(true);
 
-      // 每 4 秒透過純 HTTPS GET 檢查新訊息，兼顧即時性與不觸發限流
-      pollTimer = setInterval(() => pollAllTopics(false), 4000);
-      heartbeatTimer = setInterval(sendHttpHeartbeat, 25000);
+      pollTimer = setInterval(() => syncData(false), 2000);
+      heartbeatTimer = setInterval(sendHeartbeat, 15000);
     }
 
-    async function sendHttpHeartbeat() {
+    async function sendHeartbeat() {
       if (!accountName) return;
-      membersMap.set(deviceId, {
-        account: accountName,
-        device: deviceLabel,
-        mode: currentMode,
-        lastSeen: Date.now(),
-        forceOffline: false
-      });
-      renderPresenceBar();
-
       try {
-        await fetch(`${HTTP_BASE}/${PRESENCE_TOPIC}`, {
+        await fetch(API_URL, {
           method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             type: "heartbeat",
             uid: deviceId,
@@ -736,88 +705,48 @@
       } catch (e) {}
     }
 
-    async function pollAllTopics(isInitial) {
+    async function syncData(isInitial) {
       if (isPolling || !accountName) return;
       isPolling = true;
-
-      const privTopic = getPrivateTopic(accountName);
       const ind = document.getElementById("conn-indicator");
 
       try {
-        const [privLines, pubLines, presLines] = await Promise.all([
-          fetchTopicJson(privTopic, lastPrivSince),
-          fetchTopicJson(PUBLIC_TOPIC, lastPubSince),
-          fetchTopicJson(PRESENCE_TOPIC, lastPresSince)
-        ]);
+        const res = await fetch(`${API_URL}?room=${encodeURIComponent(accountName.toLowerCase())}&_t=${Date.now()}`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
 
         ind.textContent = "● 已連線";
         ind.style.color = "#10b981";
 
-        let privUpdated = false;
-        for (const env of privLines) {
-          if (env.time) lastPrivSince = String(env.time);
-          if (seenIds.has(env.id)) continue;
-          seenIds.add(env.id);
-          const msg = parseEnvelope(env);
-          if (msg) {
-            privateMessages.push(msg);
-            privUpdated = true;
-            if (!isInitial && msg.uid !== deviceId && document.hidden) {
-              triggerTabTitleFlash("【💬 收到私人新訊息！】");
+        const prevPrivLen = privateMessages.length;
+        const prevPubLen = publicMessages.length;
+
+        privateMessages = data.private || [];
+        publicMessages = data.public || [];
+        membersMap = data.presence || {};
+        renderPresenceBar();
+
+        if (knownPublicCount !== -1 && publicMessages.length > knownPublicCount) {
+          const latest = publicMessages[publicMessages.length - 1];
+          if (latest && latest.uid !== deviceId) {
+            if (currentMode !== "public") {
+              document.getElementById("tab-public").classList.add("public-unread-flash");
+              triggerTabTitleFlash("【🌐 公共群新訊息！】");
+              playBeep();
+            } else if (document.hidden) {
+              triggerTabTitleFlash("【🌐 公共群新訊息！】");
               playBeep();
             }
           }
         }
+        knownPublicCount = publicMessages.length;
 
-        let pubUpdated = false;
-        for (const env of pubLines) {
-          if (env.time) lastPubSince = String(env.time);
-          if (seenIds.has(env.id)) continue;
-          seenIds.add(env.id);
-          const msg = parseEnvelope(env);
-          if (msg) {
-            publicMessages.push(msg);
-            pubUpdated = true;
-            if (!isInitial && msg.uid !== deviceId) {
-              if (currentMode !== "public") {
-                document.getElementById("tab-public").classList.add("public-unread-flash");
-                triggerTabTitleFlash("【🌐 公共群新訊息！】");
-                playBeep();
-              } else if (document.hidden) {
-                triggerTabTitleFlash("【🌐 公共群新訊息！】");
-                playBeep();
-              }
-            }
-          }
-        }
-
-        for (const env of presLines) {
-          if (env.time) lastPresSince = String(env.time);
-          if (!env.message) continue;
-          try {
-            const p = JSON.parse(env.message);
-            const ts = (env.time * 1000) || Date.now();
-            if (p.type === "heartbeat") {
-              const prev = membersMap.get(p.uid);
-              if (!prev || ts >= prev.lastSeen) {
-                membersMap.set(p.uid, {
-                  account: p.account,
-                  device: p.device,
-                  mode: p.mode,
-                  lastSeen: ts,
-                  forceOffline: false
-                });
-              }
-            }
-          } catch (e) {}
-        }
-        renderPresenceBar();
-
-        if ((currentMode === "private" && (privUpdated || isInitial)) ||
-            (currentMode === "public" && (pubUpdated || isInitial))) {
+        if (isInitial ||
+            (currentMode === "private" && privateMessages.length !== prevPrivLen) ||
+            (currentMode === "public" && publicMessages.length !== prevPubLen)) {
           renderChatStream();
         }
-      } catch (err) {
+      } catch (e) {
         ind.textContent = "● 重試連線中...";
         ind.style.color = "#f59e0b";
       } finally {
@@ -825,73 +754,27 @@
       }
     }
 
-    // 移除自訂 HTTP Header，避免瀏覽器觸發 CORS OPTIONS 預檢阻擋
-    async function fetchTopicJson(topic, sinceParam) {
-      const url = `${HTTP_BASE}/${topic}/json?poll=1&since=${encodeURIComponent(sinceParam)}&_t=${Date.now()}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const rawText = await res.text();
-      if (!rawText.trim()) return [];
-      return rawText.trim().split("\n").map(line => {
-        try { return JSON.parse(line); } catch (e) { return null; }
-      }).filter(Boolean);
-    }
-
-    function parseEnvelope(env) {
-      if (env.attachment && env.attachment.url) {
-        let meta = { uid: "", author: "成員" };
-        try { if (env.message) meta = JSON.parse(env.message); } catch (e) {}
-        return {
-          id: env.id,
-          uid: meta.uid || "",
-          author: meta.author || "成員",
-          kind: meta.kind || "file",
-          fileName: env.attachment.name || meta.fileName || "檔案",
-          fileSize: env.attachment.size ? formatBytes(env.attachment.size) : "",
-          url: env.attachment.url,
-          content: "",
-          time: (env.time * 1000) || Date.now()
-        };
-      }
-      if (!env.message) return null;
-      try {
-        const parsed = JSON.parse(env.message);
-        if (parsed.type === "heartbeat" || parsed.type === "leave") return null;
-        return {
-          id: env.id,
-          uid: parsed.uid || "",
-          author: parsed.author || "成員",
-          kind: parsed.kind || "text",
-          content: parsed.content || "",
-          time: (env.time * 1000) || Date.now()
-        };
-      } catch (e) {
-        return null;
-      }
-    }
-
     function renderPresenceBar() {
       const bar = document.getElementById("presence-bar");
       const now = Date.now();
-      if (membersMap.size === 0) {
+      const entries = Object.entries(membersMap);
+      if (entries.length === 0) {
         bar.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">目前無其他成員</span>`;
         return;
       }
 
-      let html = "";
-      membersMap.forEach((info, uid) => {
-        const isOnline = !info.forceOffline && (now - info.lastSeen < 65000);
+      bar.innerHTML = entries.map(([uid, info]) => {
+        const isOnline = (now - info.lastSeen) < 35000;
         const dotClass = isOnline ? "status-online" : "status-offline";
         const isMe = uid === deviceId;
         const roomTag = info.mode === "public" ? " [公共群]" : "";
-        html += `
+        return `
           <div class="member-pill" title="${escapeHtml(info.account)} (${escapeHtml(info.device)}) - ${isOnline ? '在線' : '離線'}">
             <span class="status-dot ${dotClass}"></span>
             <span>${escapeHtml(info.account)}${isMe ? " (我)" : ""}${roomTag}</span>
           </div>
         `;
-      });
-      bar.innerHTML = html;
+      }).join("");
     }
 
     function handleInputKey(e) {
@@ -907,35 +790,24 @@
       const text = input.value.trim();
       if (!text) return;
 
-      const byteLen = new Blob([text]).size;
-      if (byteLen > 3200) {
-        const txtBlob = new Blob([text], { type: "text/plain;charset=utf-8" });
-        const txtFile = new File([txtBlob], `長文字筆記_${new Date().toTimeString().slice(0,5).replace(":","")}.txt`, { type: "text/plain" });
-        input.value = "";
-        await uploadBinaryAttachment(txtFile, "file");
-        return;
-      }
-
       input.value = "";
       try {
-        const res = await fetch(`${HTTP_BASE}/${getActiveTopic()}`, {
+        const res = await fetch(`${API_URL}?channel=${currentMode}&room=${encodeURIComponent(accountName.toLowerCase())}`, {
           method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
             uid: deviceId,
             author: `${accountName} (${deviceLabel})`,
             kind: "text",
             content: text
           })
         });
-        if (!res.ok) {
-          input.value = text;
-          alert(res.status === 429 ? "發送太頻繁被暫時限制，請稍候 10 秒。" : `發送失敗（HTTP ${res.status}）`);
-          return;
-        }
-        pollAllTopics(false);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        syncData(false);
       } catch (e) {
         input.value = text;
-        alert("無法連線至伺服器，請確認網路狀態。");
+        alert("發送失敗，請確認網路連線狀態。");
       }
     }
 
@@ -947,45 +819,66 @@
 
     function processAndSendFile(file) {
       if (file.size > MAX_FILE_BYTES) {
-        alert(`檔案大小為 ${formatBytes(file.size)}，超過 10MB 上限！`);
+        alert(`檔案大小為 ${formatBytes(file.size)}，超過 5MB 上限！`);
         return;
       }
-      const isImage = file.type.startsWith("image/");
-      uploadBinaryAttachment(file, isImage ? "image" : "file");
-    }
 
-    async function uploadBinaryAttachment(file, kind) {
       const progEl = document.getElementById("upload-progress");
       progEl.style.display = "block";
       progEl.textContent = `⏳ 正在上傳「${file.name}」(${formatBytes(file.size)})...`;
 
+      if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = async () => {
+            const canvas = document.createElement("canvas");
+            const maxDim = 1600;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+            await postMediaPayload("image", file.name || "照片.jpg", formatBytes(file.size), dataUrl);
+            progEl.style.display = "none";
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          await postMediaPayload("file", file.name, formatBytes(file.size), ev.target.result);
+          progEl.style.display = "none";
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    async function postMediaPayload(kind, fileName, fileSize, dataUrl) {
       try {
-        const metaHeader = JSON.stringify({
-          uid: deviceId,
-          author: `${accountName} (${deviceLabel})`,
-          kind,
-          fileName: file.name
+        const res = await fetch(`${API_URL}?channel=${currentMode}&room=${encodeURIComponent(accountName.toLowerCase())}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            uid: deviceId,
+            author: `${accountName} (${deviceLabel})`,
+            kind,
+            fileName,
+            fileSize,
+            content: dataUrl
+          })
         });
-
-        const res = await fetch(`${HTTP_BASE}/${getActiveTopic()}`, {
-          method: "PUT",
-          headers: {
-            "Filename": encodeURIComponent(file.name),
-            "Message": metaHeader
-          },
-          body: file
-        });
-
-        if (!res.ok) {
-          alert(`上傳失敗（錯誤代碼：HTTP ${res.status}）`);
-          return;
-        }
-        showToast(`✅「${file.name}」上傳成功！`);
-        pollAllTopics(false);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        showToast(`✅「${fileName}」上傳成功！`);
+        syncData(false);
       } catch (e) {
-        alert("檔案上傳失敗，請確認網路連線。");
-      } finally {
-        progEl.style.display = "none";
+        alert("檔案上傳失敗，請確認網路狀態或檔案大小。");
       }
     }
 
@@ -997,8 +890,7 @@
         if (item.type.startsWith("image/")) {
           const blob = item.getAsFile();
           if (blob) {
-            const namedFile = new File([blob], `截圖_${Date.now()}.png`, { type: blob.type || "image/png" });
-            processAndSendFile(namedFile);
+            processAndSendFile(blob);
           }
         }
       }
@@ -1023,7 +915,7 @@
     }
 
     function getFileEmoji(name) {
-      const lower = decodeURIComponent(name || "").toLowerCase();
+      const lower = (name || "").toLowerCase();
       if (lower.endsWith(".pdf")) return "📕";
       if (lower.endsWith(".zip") || lower.endsWith(".rar") || lower.endsWith(".7z")) return "📦";
       if (lower.endsWith(".xls") || lower.endsWith(".xlsx") || lower.endsWith(".csv")) return "📊";
@@ -1034,20 +926,18 @@
     function renderChatStream() {
       const box = document.getElementById("chat-stream");
       const activeList = currentMode === "private" ? privateMessages : publicMessages;
-      const sorted = [...activeList].sort((a, b) => a.time - b.time);
 
-      if (sorted.length === 0) {
+      if (activeList.length === 0) {
         const hint = currentMode === "private"
-          ? `這裡是「${escapeHtml(accountName)}」的私人對話空間，可直接傳送文字、小表情、PDF/檔案（上限 10MB）或照片！`
+          ? `這裡是「${escapeHtml(accountName)}」的私人對話空間，可直接傳送文字、小表情、PDF/檔案（上限 5MB）或照片！`
           : "目前公共群尚無對話，歡迎發送訊息、小表情或分享圖片檔案與大家交流！";
         box.innerHTML = `<div style="text-align:center; color:var(--text-muted); margin-top:40px; font-size:13px; padding:0 24px;">${hint}</div>`;
         return;
       }
 
-      box.innerHTML = sorted.map(m => {
+      box.innerHTML = activeList.map(m => {
         const isMine = m.uid === deviceId;
         const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const cleanName = decodeURIComponent(m.fileName || "檔案");
         let bubbleContent = "";
 
         if (m.kind === "text") {
@@ -1060,23 +950,23 @@
         } else if (m.kind === "image") {
           bubbleContent = `
             <div class="chat-image-wrap">
-              <img class="chat-image" src="${m.url}" alt="${escapeHtml(cleanName)}" onclick="window.open(this.src)" title="按右鍵可另存圖片，點擊開啟大圖" />
+              <img class="chat-image" src="${m.content}" alt="${escapeHtml(m.fileName)}" onclick="window.open(this.src)" title="按右鍵可另存圖片，點擊開啟大圖" />
               <div class="media-actions">
-                <span style="color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:150px;">${escapeHtml(cleanName)}</span>
-                <a class="dl-link" href="${m.url}" target="_blank" download="${escapeHtml(cleanName)}">⬇ 開啟 / 下載原圖</a>
+                <span style="color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:150px;">${escapeHtml(m.fileName)}</span>
+                <a class="dl-link" href="${m.content}" download="${escapeHtml(m.fileName)}">⬇ 下載原圖</a>
               </div>
             </div>
           `;
         } else {
-          const icon = getFileEmoji(cleanName);
+          const icon = getFileEmoji(m.fileName);
           bubbleContent = `
             <div class="chat-file-card">
               <div class="file-icon">${icon}</div>
               <div class="file-details">
-                <div class="file-title" title="${escapeHtml(cleanName)}">${escapeHtml(cleanName)}</div>
+                <div class="file-title" title="${escapeHtml(m.fileName)}">${escapeHtml(m.fileName)}</div>
                 <div class="file-sub">${m.fileSize || "檔案"} · 可右鍵另存</div>
               </div>
-              <a class="file-dl-btn" href="${m.url}" target="_blank" download="${escapeHtml(cleanName)}">下載</a>
+              <a class="file-dl-btn" href="${m.content}" download="${escapeHtml(m.fileName)}">下載</a>
             </div>
           `;
         }
